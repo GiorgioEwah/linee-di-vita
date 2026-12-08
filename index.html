@@ -344,8 +344,9 @@ function makeScene(W,H,sp,flat){
   // fixed spot in the sky for everyone who has gone out
   const skyH=H*SY-90;let k=0;
   for(const o of people){const q=o.ps.find(q=>q.sp);if(!q)continue;
-    const row=k%3,col=Math.floor(k/3);k++;
-    o.star={q,x:Math.max(AX+34,Math.min(W-110,o.lane+(col%2?24:-24))),y:95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
+    const nr=flat?2:3,row=k%nr,col=Math.floor(k/nr);k++;
+    // turned picture: the sky is the narrow strip ahead of the heads, so the stars keep to its far edge, well clear of the living
+    o.star={q,x:Math.max(AX+34,Math.min(W-(flat?190:110),o.lane+(col%2?24:-24))),y:flat?18+row*Math.max(26,H*SY*.3)+((col*37)%10):95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
   return {W,H,sp,Y,ppy,t0,t1,people,xAt,meXAt,b0,meX,RA,bondW,FO,FI,ZK,AX,TPX,kMax,tileData};
 }
 // ===== screen: the scene at the page's size; each strip becomes its own small <svg> inside one GPU layer =====
