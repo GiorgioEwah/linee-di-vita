@@ -120,6 +120,8 @@ dialog textarea{width:100%;height:min(320px,45vh);font:13px/1.4 ui-monospace,mon
   <div class="acts"><button id="badd">+ Nuovo legame</button></div>
   <div id="form"></div>
   <div class="acts" style="margin-top:24px"><button id="ai2">Crea con l'AI</button><button id="io">Esporta / importa</button><button id="reset">Ripristina esempio</button></div>
+  <h2>Opzioni</h2>
+  <label class="f" style="max-width:220px">Lingua / Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
   <p class="note">I dati restano in questo browser. Trascina o usa la rotella sul disegno per muoverti negli anni.</p>
 </aside>
 
@@ -164,12 +166,23 @@ dialog textarea{width:100%;height:min(320px,45vh);font:13px/1.4 ui-monospace,mon
 }</script>
 <script>
 {
-const KINDS={famiglia:'Famiglia',partner:'Partner',figlio:'Figlio/a',amico:'Amicizia',collega:'Lavoro',altro:'Altro'};
+// ===== language: Italian or English. It follows the browser unless one was chosen in the options; the name stays "Linee di vita" =====
+const LKEY='lineedivita.lang';
+let LANG=null;try{LANG=localStorage.getItem(LKEY)}catch(e){}
+if(LANG!=='it'&&LANG!=='en')LANG=/^it\b/i.test(navigator.language||'')?'it':'en';
+const EN=LANG==='en',L=(it,en)=>EN?en:it,DEC=v=>EN?v:v.replace('.',',');
+document.documentElement.lang=LANG;
+// the page is written in Italian: in English every text and label found here is swapped
+if(EN){const D={"Le persone della tua vita come fili nel tempo": "The people in your life as threads through time", "Quali nomi mostrare nel disegno": "Which names to show in the picture", "Nomi": "Names", "Nomi da mostrare": "Names to show", "tutti": "all", "solo «io»": "only “me”", "nessuno": "none", "Esporta come video o PDF": "Export as video or PDF", "Esporta": "Export", "Crea con l'AI": "Create with AI", "Modifica": "Edit", "Torna all'anno di partenza": "Back to the starting year", "Riproduci": "Play", "Vai a oggi": "Go to today", "Quanto tempo passa ogni secondo. Le linee scorrono sempre alla stessa velocità: rallentando il tempo il disegno si allunga, accelerando si accorcia": "How much time passes each second. The lines always flow at the same pace: slowing time stretches the picture, speeding it up shortens it", "Velocità del tempo": "Speed of time", "Anno da cui parte l'animazione (vuoto = dall'inizio)": "Year the animation starts from (empty = from the beginning)", "Parti dal": "Start from", "inizio": "start", "Anno di partenza dell'animazione": "Starting year of the animation", "Direzione del tempo": "Direction of time", "Accendi la musica": "Turn the music on", "Musica: nasce dalle persone della tua vita (tasto M). Pianoforte: Salamander Grand Piano di Alexander Holm, CC BY 3.0": "Music: it grows from the people in your life (M key). Piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0", "Accelera il tempo": "Speed time up", "Accelera il tempo (il disegno si accorcia)": "Speed time up (the picture gets shorter)", "Mostra tutto": "Show everything", "Rallenta il tempo": "Slow time down", "Rallenta il tempo (il disegno si allunga)": "Slow time down (the picture gets longer)", "Persone": "People", "Chiudi": "Close", "+ Aggiungi persona": "+ Add person", "Annulla": "Undo", "Legami": "Bonds", "Persone che stanno insieme tra loro, in due o più: i loro fili si intrecciano. Per i tuoi partner usa «Partner».": "People who are together with each other, two or more: their threads braid. For your own partners use “Partner”.", "+ Nuovo legame": "+ New bond", "Esporta / importa": "Export / import", "Ripristina esempio": "Restore example", "Opzioni": "Options", "I dati restano in questo browser. Trascina o usa la rotella sul disegno per muoverti negli anni.": "Your data stays in this browser. Drag or use the wheel on the picture to move through the years.", "Crea la tua linea con l'AI": "Create your line with AI", "1. Copia questo prompt e incollalo in una chat con un'AI (Claude, ChatGPT, Gemini…). 2. Rispondi alle sue domande. 3. Quando hai finito, copia il JSON che ti dà e premi «Incolla la risposta».": "1. Copy this prompt and paste it into a chat with an AI (Claude, ChatGPT, Gemini…). 2. Answer its questions. 3. When you are done, copy the JSON it gives you and press “Paste the answer”.", "Copia il prompt": "Copy the prompt", "Incolla la risposta": "Paste the answer", "Esporta la linea": "Export the line", "Cosa": "What", "PDF (tutta la linea)": "PDF (the whole line)", "Formato": "Format", "Cellulare (verticale)": "Phone (portrait)", "Computer (orizzontale)": "Computer (landscape)", "Velocità": "Speed", "1 mese al secondo": "1 month per second", "1 anno ogni 10 secondi": "1 year every 10 seconds", "¼ di anno al secondo": "¼ year per second", "½ anno al secondo": "½ year per second", "1 anno al secondo": "1 year per second", "2 anni al secondo": "2 years per second", "3 anni al secondo": "3 years per second", "5 anni al secondo": "5 years per second", "10 anni al secondo": "10 years per second", "20 anni al secondo": "20 years per second", "Dal (vuoto = dall'inizio)": "From (empty = from the beginning)", "Con la musica": "With music", "Crea": "Create", "Ferma": "Stop", "Salva": "Save", "Esporta o importa": "Export or import", "Copia il testo per salvarlo altrove, oppure incolla qui un salvataggio (o la risposta dell'AI) e premi Importa. Importare sostituisce la linea attuale; puoi tornare indietro con Annulla.": "Copy the text to keep it somewhere else, or paste a saved copy here (or the AI's answer) and press Import. Importing replaces the current line; you can go back with Undo.", "Copia": "Copy", "Importa": "Import"};
+  const tr=v=>{const k=v.replace(/\s+/g,' ').trim();return k&&Object.hasOwn(D,k)?v.replace(v.trim(),D[k]):null};
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){if(n.parentNode.closest('script,style,textarea'))continue;const t=tr(n.nodeValue);if(t!=null)n.nodeValue=t}
+  for(const e of document.querySelectorAll('[title],[aria-label],[placeholder]'))for(const a of ['title','aria-label','placeholder']){const v=e.getAttribute(a),t=v&&tr(v);if(t!=null)e.setAttribute(a,t)}}
+const KINDS=EN?{famiglia:'Family',partner:'Partner',figlio:'Child',amico:'Friend',collega:'Work',altro:'Other'}:{famiglia:'Famiglia',partner:'Partner',figlio:'Figlio/a',amico:'Amicizia',collega:'Lavoro',altro:'Altro'};
 const PAL=['#ff5d8f','#4ea3ff','#3ee6b0','#ffd43b','#c77dff','#ff8a3d','#7cf06b','#5ee7ff','#ff6b6b','#f7a8ff'];
-const SAMPLE={me:{name:'Io',born:'1990-03',hide:false,parents:['a','b']},people:[
- {id:'a',name:'Mamma',kind:'famiglia',color:'#c77dff',hide:false,periods:[{from:'1990-03',to:''}]},
- {id:'b',name:'Papà',kind:'famiglia',color:'#ff8a3d',hide:false,periods:[{from:'1990-03',to:'2019-11',end:'spento'}]},
- {id:'c',name:'Nonno Piero',kind:'famiglia',color:'#3ee6b0',hide:false,periods:[{from:'1990-03',to:'2007-12',end:'spento'}]},
+const SAMPLE={me:{name:L('Io','Me'),born:'1990-03',hide:false,parents:['a','b']},people:[
+ {id:'a',name:L('Mamma','Mum'),kind:'famiglia',color:'#c77dff',hide:false,periods:[{from:'1990-03',to:''}]},
+ {id:'b',name:L('Papà','Dad'),kind:'famiglia',color:'#ff8a3d',hide:false,periods:[{from:'1990-03',to:'2019-11',end:'spento'}]},
+ {id:'c',name:L('Nonno Piero','Grandpa Piero'),kind:'famiglia',color:'#3ee6b0',hide:false,periods:[{from:'1990-03',to:'2007-12',end:'spento'}]},
  {id:'d',name:'Luca',kind:'amico',color:'#ffd43b',hide:false,periods:[{from:'1996-09',to:'2004-06'},{from:'2015-04',to:''}]},
  {id:'e',name:'Giulia',kind:'amico',color:'#f7a8ff',hide:false,periods:[{from:'2003-09',to:'2009-01',kind:'amico'},{from:'2012-06',to:'2014-02',kind:'partner'},{from:'2021-10',to:'',kind:'amico'}]},
  {id:'f',name:'Sara',kind:'partner',color:'#ff5d8f',hide:false,periods:[{from:'2005-10',to:'2008-02',kind:'amico'},{from:'2008-02',to:'2011-07',kind:'partner'},{from:'2016-05',to:'',kind:'partner'}]},
@@ -183,15 +196,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const clone=o=>JSON.parse(JSON.stringify(o));
 const d=new Date();const NOW=d.getFullYear()+d.getMonth()/12;
 const ym=s=>{const m=/^(\d{4})-(\d{2})/.exec(s||'');return m?+m[1]+(+m[2]-1)/12:null};
-const yr=s=>s?s.slice(0,4):'oggi';
-const MES=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const yr=s=>s?s.slice(0,4):L('oggi','now');
+const MES=EN?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const showYM=v=>{const m=/^(\d{4})-(\d{2})/.exec(v||'');return m?(m[2]==='01'?m[1]:m[2]+'/'+m[1]):''};
 const parseYM=t=>{t=(t||'').trim();if(!t)return '';let m;
   if(m=/^(\d{4})$/.exec(t))return m[1]+'-01';
   if(m=/^(\d{1,2})\s*[\/\-. ]\s*(\d{4})$/.exec(t))return +m[1]>=1&&+m[1]<=12?m[2]+'-'+String(+m[1]).padStart(2,'0'):null;
   if(m=/^(\d{4})\s*[\/\-. ]\s*(\d{1,2})$/.exec(t))return +m[2]>=1&&+m[2]<=12?m[1]+'-'+String(+m[2]).padStart(2,'0'):null;
   return null};
-const yIn=(attrs,v)=>`<input ${attrs} inputmode="numeric" autocomplete="off" placeholder="es. 2019 o 03/2019" value="${esc(showYM(v))}">`;
+const yIn=(attrs,v)=>`<input ${attrs} inputmode="numeric" autocomplete="off" placeholder="${L('es. 2019 o 03/2019','e.g. 2019 or 03/2019')}" value="${esc(showYM(v))}">`;
 let st,undo=[],nmode='all',dir='auto',start='',sel='me',playing=false,geo=null,span=14/12,cur,dirty=true,lastWho='';
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);st=o.st;nmode=['all','me','none'].includes(o.nmode)?o.nmode:(o.anon?'none':'all');start=typeof o.start==='string'?o.start:'';if(o.dir==='v'||o.dir==='h')dir=o.dir;if(+o.span>0)span=Math.max(.04,Math.min(280,+o.span))}}catch(e){}
 if(!st||!st.me||!Array.isArray(st.people))st=clone(SAMPLE);
@@ -416,7 +429,7 @@ function layout(){
 // ===== one frame as a list of simple marks, drawn as SVG on screen and on a canvas in the exports:
 // ['C',x,y,r,fill,op] circle · ['L',x1,y1,x2,y2,stroke,width,op,round] line · ['H',x,y,colour,scale] comet head
 // ['P',[x,y,x,y…],stroke,width,op] polyline · ['K',x,y,r,fill,op] 4-point spark · ['T',x,y,[[text,colour]…],style,anchor,op] text
-const myLab=()=>nmode==='all'?(st.me.hide?null:st.me.name):nmode==='me'?'io':null;
+const myLab=()=>nmode==='all'?(st.me.hide?null:st.me.name):nmode==='me'?L('io','me'):null;
 function framePrims(g,cur,TT){
   const {W,H,Y,ppy,people,xAt,meXAt,b0,t0,t1,AX}=g,sp=g.tsp||g.sp,F=g.flat,sy=g.sy,AXC=AX+6,MC=m=>MES[m][0].toUpperCase()+MES[m].slice(1);
   const A=[],C=[],O=[];let n=0;
@@ -521,7 +534,7 @@ function draw(){
   const P=framePrims(geo,cur,performance.now()/1000);
   $('axg').innerHTML=primsSVG(P.axis);
   $('dyn').innerHTML=`<g clip-path="url(#axc)">${primsSVG(P.clip)}</g>${primsSVG(P.over)}`;
-  const age=Math.floor(cur-geo.b0),wh=`<b>${esc(showName(st.me)?st.me.name:'Tu')}</b><span>${age>=0?'Età '+age:'prima di te'} · ${P.n} ${P.n===1?'persona':'persone'}</span>`;
+  const age=Math.floor(cur-geo.b0),wh=`<b>${esc(showName(st.me)?st.me.name:L('Tu',"You"))}</b><span>${age>=0?L('Età ',"Age ")+age:L('prima di te',"before you")} · ${P.n} ${P.n===1?L('persona',"person"):L('persone',"people")}</span>`;
   if(wh!==lastWho){lastWho=wh;$('who').innerHTML=wh}
 }
 // tiles on screen are built at once (after a jump); the next ones ahead are built one per frame; far ones are dropped
@@ -533,9 +546,9 @@ function prefetch(){const [a,b]=tileSpan(),T=geo.tiles;
 // hover and click on a thread, by delegation: tiles come and go
 const tipEl=$('tip');let hovId=null;
 const tipFor=id=>{const p=id==='me'?null:st.people.find(x=>x.id===id);
-  if(!p)return `<b style="color:${MEC()}">${esc(showName(st.me)?st.me.name:'Tu')}</b>dal ${esc(yr(st.me.born))}`;
-  const ps=p.periods.map(q=>esc(yr(q.from))+'–'+esc(yr(q.to))+' '+esc((KINDS[roleOf(p,q)]||'').toLowerCase())+(q.to&&q.end==='spento'?' (si spegne)':'')).join('<br>');const r=returnsOf(p);
-  return `<b style="color:${esc(p.color)}">${showName(p)?esc(p.name):'Nome nascosto'}</b>${ps}${r>0?`<br><span class="sub">${r===1?'è tornato/a una volta':'è tornato/a '+r+' volte'}</span>`:''}`};
+  if(!p)return `<b style="color:${MEC()}">${esc(showName(st.me)?st.me.name:L('Tu',"You"))}</b>${L("dal","since")} ${esc(yr(st.me.born))}`;
+  const ps=p.periods.map(q=>esc(yr(q.from))+'–'+esc(yr(q.to))+' '+esc((KINDS[roleOf(p,q)]||'').toLowerCase())+(q.to&&q.end==='spento'?L(' (si spegne)'," (passes away)"):'')).join('<br>');const r=returnsOf(p);
+  return `<b style="color:${esc(p.color)}">${showName(p)?esc(p.name):L('Nome nascosto',"Hidden name")}</b>${ps}${r>0?`<br><span class="sub">${EN?(r===1?'came back once':'came back '+r+' times'):(r===1?'è tornato/a una volta':'è tornato/a '+r+' volte')}</span>`:''}`};
 $('thw').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest&&e.target.closest('.thr'),id=el?el.dataset.id:null;
   if(id!==hovId){hovId=id;if(id){tipEl.innerHTML=tipFor(id);tipEl.style.opacity=1}else tipEl.style.opacity=0}
   if(id){let x=e.clientX+14;if(x>innerWidth-270)x-=290;tipEl.style.left=x+'px';tipEl.style.top=(e.clientY+14)+'px'}});
@@ -579,7 +592,7 @@ function drawSky(now){
   const F=geo&&geo.flat;sx.setTransform(DPR,0,0,DPR,0,0);paintSky(sx,SW,SH,camPix,now,SKM,F);
   if(geo&&geo.tiles){if(F){sx.translate(SW,0);sx.rotate(Math.PI/2)}paintDust(sx,geo,geo.tiles,cur,now/1000)}}
 // ===== export: the same scene painted on a canvas. PDF = the whole line in one picture; video = playback recorded live =====
-const FMT={phone:{w:360,h:640,vs:3,ps:4,name:'cellulare'},pc:{w:1280,h:720,vs:1.5,ps:2,name:'computer'}};
+const FMT={phone:{w:360,h:640,vs:3,ps:4,name:L('cellulare','phone')},pc:{w:1280,h:720,vs:1.5,ps:2,name:'computer'}};
 // soft vignette and haze at the bottom, as the #haze layer does on screen
 function paintHaze(c,W,H,hz){hz=hz||H;c.globalAlpha=1;c.globalCompositeOperation='source-over';
   c.save();c.translate(W*.5,H*.38);c.scale(1.2*W,.9*H);const rg=c.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(.58,'rgba(2,6,22,0)');rg.addColorStop(1,'rgba(2,6,22,.55)');c.fillStyle=rg;c.fillRect(-1,-1,2,2);c.restore();
@@ -628,30 +641,30 @@ async function pdfFromCanvas(cv,wPt,hPt){
 const dlP=(async()=>{try{return window.claude&&typeof claude.use==='function'?await claude.use('downloads'):null}catch(e){return null}})();
 async function saveFile(name,blob){
   const dl=window.claude?await dlP:null;
-  if(dl){try{await dl.save({filename:name,data:blob});return 'Salvato.'}catch(e){const k=e&&e.code;
-    return k==='declined'?'Salvataggio annullato. Puoi riprovare quando vuoi.':k==='rate_limited'?'C\'è già una richiesta aperta: rispondi a quella, poi riprova.':k==='too_large'?'Il file è troppo grande per essere salvato qui: prova una velocità più alta o il formato più piccolo.':k==='host_unavailable'?'Questa app non può salvare file: apri la pagina in un browser o sul computer.':'Qui non è possibile salvare il file.'}}
-  if(window.claude)return 'Qui non è possibile salvare il file.';
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return 'Scaricato.'}
+  if(dl){try{await dl.save({filename:name,data:blob});return L('Salvato.','Saved.')}catch(e){const k=e&&e.code;
+    return k==='declined'?L('Salvataggio annullato. Puoi riprovare quando vuoi.',"Save cancelled. You can try again whenever you like."):k==='rate_limited'?L('C\'è già una richiesta aperta: rispondi a quella, poi riprova.',"There is already an open request: answer that one, then try again."):k==='too_large'?L('Il file è troppo grande per essere salvato qui: prova una velocità più alta o il formato più piccolo.',"The file is too large to be saved here: try a higher speed or the smaller format."):k==='host_unavailable'?L('Questa app non può salvare file: apri la pagina in un browser o sul computer.',"This app cannot save files: open the page in a browser or on a computer."):L('Qui non è possibile salvare il file.',"The file cannot be saved here.")}}
+  if(window.claude)return L('Qui non è possibile salvare il file.',"The file cannot be saved here.");
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return L('Scaricato.',"Downloaded.")}
 const exd=$('exdlg');let exporting=false,exOut=null,exStop=null;
 const exFrom=$('exfrom'),exSp=$('exspd');
 const exInfo=()=>{const vid=$('extype').value==='video';$('exvid').hidden=!vid;if(!geo)return;
   const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+($('exmus').checked?5.8:2.8);
-  $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:"Tutta la vita in un'unica pagina lunga, dall'anno di partenza a oggi, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità."};
+  $('exinfo').textContent=vid?EN?`The lines flow as they do on screen; the speed decides how stretched time is. It lasts about ${sec<90?Math.round(sec)+' seconds':Math.round(sec/60)+' minutes'} and is recorded in real time: keep this page open and visible.`:`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:L("Tutta la vita in un'unica pagina lunga, dall'anno di partenza a oggi, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità.","The whole life on one long page, from the starting year to today, at the scale you see on screen now: to make it longer or shorter, change the speed first.")};
 const exReset=()=>{exOut=null;$('exsave').hidden=true;$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;$('exmsg').textContent='';$('expw').textContent=''};
 ['extype','exfmt','exspd'].forEach(id=>$(id).onchange=()=>{exReset();exInfo()});
 try{$('exmus').checked=localStorage.getItem('lineedivita.exmus')!=='0'}catch(e){}
 $('exmus').onchange=()=>{try{localStorage.setItem('lineedivita.exmus',$('exmus').checked?'1':'0')}catch(e){}exReset();exInfo()};
-exFrom.oninput=()=>{exFrom.setCustomValidity(parseYM(exFrom.value)===null?'Scrivi un anno, per esempio 1995':'');exInfo()};
+exFrom.oninput=()=>{exFrom.setCustomValidity(parseYM(exFrom.value)===null?L('Scrivi un anno, per esempio 1995',"Enter a year, for example 1995"):'');exInfo()};
 $('exbtn').onclick=()=>{stop();exReset();exFrom.value=showYM(start);
   const r=rate(),opts=[...exSp.options].map(o=>+o.value);exSp.value=String(opts.reduce((a,b)=>Math.abs(Math.log(b/r))<Math.abs(Math.log(a/r))?b:a));
   exInfo();exd.showModal()};
 const exClose=()=>{if(exStop)exStop(true);exd.close()};
 $('exclose').onclick=exClose;exd.addEventListener('close',()=>{if(exStop)exStop(true);exporting=false;dirty=true});
 $('exstop').onclick=()=>exStop&&exStop(false);
-$('exsave').onclick=async()=>{if(!exOut)return;$('exmsg').textContent='Salvataggio…';$('exmsg').textContent=await saveFile(exOut.name,exOut.blob)};
+$('exsave').onclick=async()=>{if(!exOut)return;$('exmsg').textContent=L('Salvataggio…',"Saving…");$('exmsg').textContent=await saveFile(exOut.name,exOut.blob)};
 const showPrev=cv=>{cv.className='prev';$('expw').textContent='';$('expw').appendChild(cv)};
 $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('extype').value==='video',mus=vid&&$('exmus').checked,piano=mus?M.arm():null; // the music of a video is its own choice: it does not need the ♪ button, nor to be heard
-  exReset();$('exgo').disabled=true;$('exmsg').textContent='Preparo…';exporting=true;await fontsReady();if(piano)await piano.catch(()=>{});
+  exReset();$('exgo').disabled=true;$('exmsg').textContent=L('Preparo…',"Preparing…");exporting=true;await fontsReady();if(piano)await piano.catch(()=>{});
   try{if(!vid){
     // one long page with the whole life, at the scale you see on screen: as wide (or tall, lying down) as the chosen format,
     // as long as the years need. Kept within what a PDF page and a canvas can hold (19000 px; 16 million pixels).
@@ -662,13 +675,13 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
     const E=makeExporter(pg,(long-pad)/ppy,sc,top,(view-pad)/ppy,view);
     E.paint(E.g.t1,0,true);showPrev(E.cv);
     exOut={name:`linee-di-vita-${f.name}.pdf`,blob:await pdfFromCanvas(E.cv,Math.round(pg.w*.75),Math.round(pg.h*.75))};
-    $('exmsg').textContent='PDF pronto.';$('exsave').hidden=false;$('exgo').hidden=true;exporting=false;return}
+    $('exmsg').textContent=L('PDF pronto.',"PDF ready.");$('exsave').hidden=false;$('exgo').hidden=true;exporting=false;return}
     const types=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
     // with «Con la musica» ticked the video carries it (when this browser can record sound)
     const atypes=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus'];
     const amime=mus&&window.MediaRecorder&&atypes.find(t=>MediaRecorder.isTypeSupported(t));
     const mime=amime||(window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t)));
-    if(!mime||!HTMLCanvasElement.prototype.captureStream){$('exmsg').textContent='Questo browser non sa registrare video: prova con Chrome, Edge o Firefox su computer.';$('exgo').disabled=false;exporting=false;return}
+    if(!mime||!HTMLCanvasElement.prototype.captureStream){$('exmsg').textContent=L('Questo browser non sa registrare video: prova con Chrome, Edge o Firefox su computer.',"This browser cannot record video: try Chrome, Edge or Firefox on a computer.");$('exgo').disabled=false;exporting=false;return}
     const spd=+exSp.value,E=makeExporter(f,14*spd,f.vs),v=parseYM(exFrom.value),a0=Math.max(E.g.t0,v?ym(v):E.g.t0);
     E.paint(a0,0);showPrev(E.cv);
     let exT=a0;const stream=E.cv.captureStream(30);if(amime){stream.addTrack(M.tap());M.follow({t:()=>exT,rate:spd})}
@@ -685,15 +698,15 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
       // 0.8 s still at the start, then time runs at the chosen speed, then 2 s still on today (5 with music, while the last chord rings)
       const cur=exT=a0+Math.max(0,el-.8)*spd;E.paint(cur,el);
       if(cur>=E.g.t1&&endAt==null)endAt=el+(amime?5:2);
-      $('exmsg').textContent=`Registrazione… ${Math.min(Math.round(el),Math.round(total))} / ${Math.round(total)} s`;
+      $('exmsg').textContent=`${L("Registrazione…","Recording…")} ${Math.min(Math.round(el),Math.round(total))} / ${Math.round(total)} s`;
       if(endAt!=null&&el>=endAt&&exStop)exStop(false)};
     raf=requestAnimationFrame(step);
     await done;exporting=false;$('exstop').hidden=true;
     if(aborted)return;
     const ext=mime.startsWith('video/mp4')?'mp4':'webm';
     exOut={name:`linee-di-vita-${f.name}.${ext}`,blob:new Blob(chunks,{type:mime.split(';')[0]})};
-    $('exmsg').textContent=`Video pronto (${ext.toUpperCase()}, ${(exOut.blob.size/1048576).toFixed(1).replace('.',',')} MB).`;$('exsave').hidden=false;
-  }catch(e){console.error(e);$('exmsg').textContent='Non sono riuscito a creare il file.';$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;exporting=false}};
+    $('exmsg').textContent=`${L("Video pronto","Video ready")} (${ext.toUpperCase()}, ${DEC((exOut.blob.size/1048576).toFixed(1))} MB).`;$('exsave').hidden=false;
+  }catch(e){console.error(e);$('exmsg').textContent=L('Non sono riuscito a creare il file.',"The file could not be created.");$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;exporting=false}};
 // ===== music: one hand-written theme, and the life arranges it. Web Audio, with a real piano sampled inside this file. =====
 // The theme exists in three moods that share the same melodic gesture: home (tender), hope (when life fills up) and
 // grief (after a loss). The people are not separate tunes but layers of the same piece: more of them, a fuller left hand;
@@ -882,7 +895,7 @@ const M=(()=>{
     untap(){taps.forEach(d=>{try{out.disconnect(d)}catch(e){}});taps=[]},
     dbg:{log,ev:()=>ev,SEC,now:()=>NOW,state:()=>({mon:mon?mon.gain.value:null,idle,coda,ended,cscale,VAR,TR,BASE,sec,bi,bpm,voices,I,mel,hold,samples:smp.length,offs:smp.map(s=>+s.off.toFixed(3)),light:S.light,warm:S.warm,loss:S.loss,nov:S.nov,duet:S.duet,kid:S.kid}),
       peak(){if(!an)return 0;const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(const v of b)p=Math.max(p,Math.abs(v));return p}}}})();
-const sndB=$('snd'),sndUI=()=>{sndB.setAttribute('aria-pressed',M.on);sndB.setAttribute('aria-label',M.on?'Spegni la musica':'Accendi la musica')};
+const sndB=$('snd'),sndUI=()=>{sndB.setAttribute('aria-pressed',M.on);sndB.setAttribute('aria-label',M.on?L('Spegni la musica',"Turn the music off"):L('Accendi la musica',"Turn the music on"))};
 sndB.onclick=()=>{M.set(!M.on);sndUI()};
 if(location.hash==='#dbg'){window.M=M;window.dbgT=t=>{if(t!=null){cur=t;dirty=true;draw()}return cur};window.dbgGeo=()=>geo} // checks from the console
 // the browser only lets sound start from a gesture: if music was on last time, the first touch brings it back
@@ -912,23 +925,23 @@ $('zin').onclick=()=>zoom(span/1.5);$('zout').onclick=()=>zoom(span*1.5);
 $('zfit').onclick=()=>{if(!geo)return;zoom((geo.t1-geo.t0)/0.55);stop();cur=geo.t1;dirty=true};
 // playback
 let last=0;
-function stop(){playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Riproduci')}
+function stop(){playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label',L('Riproduci',"Play"))}
 // one control for time: the lines always cross the screen at the same pace ((H-150)/14 px per second);
 // the slider only says how much life passes in that second, i.e. how stretched the picture is (span = 14 × years per second)
 const rate=()=>span/14;
-const fmtRate=r=>{const f=(v,one,many)=>{const t=v<3?(Math.round(v*10)/10):Math.round(v);return String(t).replace('.',',')+' '+(t===1?one:many)+'/s'};
-  return r>=0.95?f(r,'anno','anni'):r*12>=0.95?f(r*12,'mese','mesi'):f(r*365.25,'giorno','giorni')};
+const fmtRate=r=>{const f=(v,one,many)=>{const t=v<3?(Math.round(v*10)/10):Math.round(v);return DEC(String(t))+' '+(t===1?one:many)+'/s'};
+  return r>=0.95?f(r,L('anno',"year"),L('anni',"years")):r*12>=0.95?f(r*12,L('mese',"month"),L('mesi',"months")):f(r*365.25,L('giorno',"day"),L('giorni',"days"))};
 const syncSpd=()=>{$('spd').value=Math.log10(span/14);$('spdv').textContent=fmtRate(rate())};
 $('spd').oninput=()=>{span=Math.max(.04,Math.min(280,14*10**(+$('spd').value)));$('spdv').textContent=fmtRate(rate());relayout=true};
 $('spd').onchange=()=>save();
 syncSpd();
 // starting year: typed like the other year fields (2019, 03/2019…)
 const fromIn=$('from');fromIn.value=showYM(start);
-fromIn.oninput=()=>fromIn.setCustomValidity(parseYM(fromIn.value)===null?'Scrivi un anno, per esempio 1995 o 03/1995':'');
+fromIn.oninput=()=>fromIn.setCustomValidity(parseYM(fromIn.value)===null?L('Scrivi un anno, per esempio 1995 o 03/1995',"Enter a year, for example 1995 or 03/1995"):'');
 fromIn.onchange=()=>{const v=parseYM(fromIn.value);if(v===null)return;start=v;fromIn.value=showYM(v);save();cur=startT();dirty=true};
 $('play').onclick=()=>{if(playing)return stop();if(geo&&cur>=geo.t1-0.01)cur=startT();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){cur=geo.t1;dirty=true;return}
-  playing=true;last=0;$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pausa')};
+  playing=true;last=0;$('play').textContent='❚❚';$('play').setAttribute('aria-label',L('Pausa',"Pause"))};
 $('first').onclick=()=>{stop();cur=startT();dirty=true};$('last').onclick=()=>{stop();cur=geo.t1;dirty=true};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
   if(e.key===' '){e.preventDefault();$('play').click()}
@@ -940,44 +953,44 @@ const dr=$('drawer');
 function openDrawer(){renderList();renderForm();dr.classList.add('open')}
 $('edit').onclick=()=>dr.classList.contains('open')?dr.classList.remove('open'):openDrawer();
 $('dclose').onclick=()=>dr.classList.remove('open');
-const bondName=b=>(b.members||[]).map(id=>{const p=st.people.find(x=>x.id===id);return p?(p.name||'Senza nome'):''}).filter(Boolean).join(' & ')||'Legame vuoto';
+const bondName=b=>(b.members||[]).map(id=>{const p=st.people.find(x=>x.id===id);return p?(p.name||L('Senza nome',"No name")):''}).filter(Boolean).join(' & ')||L('Legame vuoto',"Empty bond");
 function renderBonds(){
   $('blist').innerHTML=st.bonds.map(b=>`<li><button class="pick${sel==='bond:'+b.id?' sel':''}" data-bond="${esc(b.id)}"><span style="display:flex;gap:2px">${(b.members||[]).map(id=>{const p=st.people.find(x=>x.id===id);return p?`<span class="sw" style="background:${esc(p.color)};color:${esc(p.color)}"></span>`:''}).join('')}</span><span><span style="display:block">${esc(bondName(b))}</span><span class="sub">${(b.periods||[]).map(q=>esc(yr(q.from))+'–'+esc(yr(q.to))).join(' · ')}</span></span></button></li>`).join('');
 }
 function renderList(){renderBonds();
-  const items=[{id:'me',name:st.me.name,color:MEC(),sub:'tu',hide:st.me.hide},...st.people.map(p=>({id:p.id,name:p.name,color:p.color,sub:(KINDS[roleOf(p,p.periods.at(-1))]||'')+(returnsOf(p)?' · '+returnsOf(p)+(returnsOf(p)>1?' ritorni':' ritorno'):''),hide:p.hide}))];
-  $('list').innerHTML=items.map(i=>`<li><button class="pick${i.id===sel?' sel':''}" data-id="${esc(i.id)}"><span class="sw" style="background:${esc(i.color)};color:${esc(i.color)}"></span><span><span style="display:block">${esc(i.name||'Senza nome')}</span><span class="sub">${esc(i.sub)}</span></span></button><button class="eye" data-eye="${esc(i.id)}" aria-pressed="${i.hide}" title="${i.hide?'Mostra nome':'Nascondi nome'}">${i.hide?'nascosto':'visibile'}</button></li>`).join('');
+  const items=[{id:'me',name:st.me.name,color:MEC(),sub:L('tu','you'),hide:st.me.hide},...st.people.map(p=>({id:p.id,name:p.name,color:p.color,sub:(KINDS[roleOf(p,p.periods.at(-1))]||'')+(returnsOf(p)?' · '+returnsOf(p)+(returnsOf(p)>1?L(' ritorni'," returns"):L(' ritorno'," return")):''),hide:p.hide}))];
+  $('list').innerHTML=items.map(i=>`<li><button class="pick${i.id===sel?' sel':''}" data-id="${esc(i.id)}"><span class="sw" style="background:${esc(i.color)};color:${esc(i.color)}"></span><span><span style="display:block">${esc(i.name||L('Senza nome',"No name"))}</span><span class="sub">${esc(i.sub)}</span></span></button><button class="eye" data-eye="${esc(i.id)}" aria-pressed="${i.hide}" title="${i.hide?L('Mostra nome',"Show name"):L('Nascondi nome',"Hide name")}">${i.hide?L('nascosto',"hidden"):L('visibile',"visible")}</button></li>`).join('');
 }
 function renderForm(){
   const f=$('form');
-  if(sel==='me'){f.innerHTML=`<h2>Tu</h2><div class="row"><label class="f">Nome<input id="mn" value="${esc(st.me.name)}"></label><label class="f">Nato/a${yIn('id="mb"',st.me.born)}</label><label class="f">Colore<input type="color" id="mc" value="${MEC()}"></label></div><label class="tog"><input type="checkbox" id="mh" ${st.me.hide?'checked':''}> Nascondi il mio nome</label>
-    <h2>I tuoi genitori</h2><p class="note" style="margin-top:-6px">Alla nascita il tuo filo spunta dai loro.</p>
-    <div class="row" style="flex-direction:column;align-items:start;gap:0">${st.people.map(p=>`<label class="tog"><input type="checkbox" data-par="${esc(p.id)}" ${st.me.parents.includes(p.id)?'checked':''}> <span class="sw" style="background:${esc(p.color)};color:${esc(p.color)}"></span>${esc(p.name||'Senza nome')}</label>`).join('')}</div>`;
+  if(sel==='me'){f.innerHTML=`<h2>${L("Tu","You")}</h2><div class="row"><label class="f">${L("Nome","Name")}<input id="mn" value="${esc(st.me.name)}"></label><label class="f">${L("Nato/a","Born")}${yIn('id="mb"',st.me.born)}</label><label class="f">${L("Colore","Colour")}<input type="color" id="mc" value="${MEC()}"></label></div><label class="tog"><input type="checkbox" id="mh" ${st.me.hide?'checked':''}> ${L("Nascondi il mio nome","Hide my name")}</label>
+    <h2>${L("I tuoi genitori","Your parents")}</h2><p class="note" style="margin-top:-6px">${L("Alla nascita il tuo filo spunta dai loro.","At birth your thread sprouts from theirs.")}</p>
+    <div class="row" style="flex-direction:column;align-items:start;gap:0">${st.people.map(p=>`<label class="tog"><input type="checkbox" data-par="${esc(p.id)}" ${st.me.parents.includes(p.id)?'checked':''}> <span class="sw" style="background:${esc(p.color)};color:${esc(p.color)}"></span>${esc(p.name||L('Senza nome',"No name"))}</label>`).join('')}</div>`;
     f.querySelectorAll('[data-par]').forEach(c=>c.onchange=()=>change(()=>{const id=c.dataset.par;st.me.parents=c.checked?[...st.me.parents,id]:st.me.parents.filter(x=>x!==id)}));
-    $('mn').onchange=e=>change(()=>st.me.name=e.target.value);$('mb').onchange=e=>{const v=parseYM(e.target.value);if(!v){e.target.setCustomValidity('Scrivi un anno, es. 1990');e.target.reportValidity();return}change(()=>st.me.born=v)};$('mh').onchange=e=>change(()=>st.me.hide=e.target.checked);$('mc').onchange=e=>change(()=>st.me.color=e.target.value);return}
+    $('mn').onchange=e=>change(()=>st.me.name=e.target.value);$('mb').onchange=e=>{const v=parseYM(e.target.value);if(!v){e.target.setCustomValidity(L('Scrivi un anno, es. 1990',"Enter a year, e.g. 1990"));e.target.reportValidity();return}change(()=>st.me.born=v)};$('mh').onchange=e=>change(()=>st.me.hide=e.target.checked);$('mc').onchange=e=>change(()=>st.me.color=e.target.value);return}
   if(sel.startsWith('bond:')){const b=st.bonds.find(x=>'bond:'+x.id===sel);if(!b){sel='me';return renderForm()}
-    f.innerHTML=`<h2>${esc(bondName(b))}</h2><p class="note">Chi fa parte del legame (due o più persone):</p>
-    <div class="row" style="flex-direction:column;align-items:start;gap:0">${st.people.map(p=>`<label class="tog"><input type="checkbox" data-mem="${esc(p.id)}" ${b.members.includes(p.id)?'checked':''}> <span class="sw" style="background:${esc(p.color)};color:${esc(p.color)}"></span>${esc(p.name||'Senza nome')}</label>`).join('')}</div>
-    ${b.periods.map((q,i)=>`<div class="per"><span class="lbl">${i===0?'Insieme':'Di nuovo insieme'} · periodo ${i+1}</span><label class="f">Da${yIn(`data-bi="${i}" data-k="from"`,q.from)}</label><label class="f">A (vuoto = ancora insieme)${yIn(`data-bi="${i}" data-k="to"`,q.to)}</label>${b.periods.length>1?`<button data-bdel="${i}">Togli</button>`:''}</div>`).join('')}
-    <div class="acts"><button id="bret">+ Si separano e tornano insieme</button><button class="danger" id="bdel">Elimina legame</button></div>`;
+    f.innerHTML=`<h2>${esc(bondName(b))}</h2><p class="note">${L("Chi fa parte del legame (due o più persone):","Who is in the bond (two or more people):")}</p>
+    <div class="row" style="flex-direction:column;align-items:start;gap:0">${st.people.map(p=>`<label class="tog"><input type="checkbox" data-mem="${esc(p.id)}" ${b.members.includes(p.id)?'checked':''}> <span class="sw" style="background:${esc(p.color)};color:${esc(p.color)}"></span>${esc(p.name||L('Senza nome',"No name"))}</label>`).join('')}</div>
+    ${b.periods.map((q,i)=>`<div class="per"><span class="lbl">${i===0?L('Insieme',"Together"):L('Di nuovo insieme',"Together again")} · ${L("periodo","period")} ${i+1}</span><label class="f">${L("Da","From")}${yIn(`data-bi="${i}" data-k="from"`,q.from)}</label><label class="f">${L("A (vuoto = ancora insieme)","To (empty = still together)")}${yIn(`data-bi="${i}" data-k="to"`,q.to)}</label>${b.periods.length>1?`<button data-bdel="${i}">${L("Togli","Remove")}</button>`:''}</div>`).join('')}
+    <div class="acts"><button id="bret">${L("+ Si separano e tornano insieme","+ They split and get back together")}</button><button class="danger" id="bdel">${L("Elimina legame","Delete bond")}</button></div>`;
     f.querySelectorAll('[data-mem]').forEach(c=>c.onchange=()=>change(()=>{const id=c.dataset.mem;b.members=c.checked?[...b.members,id]:b.members.filter(x=>x!==id)}));
     f.querySelectorAll('[data-bi]').forEach(inp=>{inp.oninput=()=>inp.setCustomValidity('');inp.onchange=()=>{const k=inp.dataset.k,v=parseYM(inp.value);
-      if(v===null||(k==='from'&&!v)){inp.setCustomValidity('Scrivi un anno, es. 2019 oppure 03/2019');inp.reportValidity();return}
+      if(v===null||(k==='from'&&!v)){inp.setCustomValidity(L('Scrivi un anno, es. 2019 oppure 03/2019',"Enter a year, e.g. 2019 or 03/2019"));inp.reportValidity();return}
       change(()=>{b.periods[+inp.dataset.bi][k]=v;b.periods.sort((x,y)=>(x.from||'').localeCompare(y.from||''))})}});
     f.querySelectorAll('[data-bdel]').forEach(x=>x.onclick=()=>change(()=>b.periods.splice(+x.dataset.bdel,1)));
     $('bret').onclick=()=>change(()=>{const last=b.periods.at(-1),y=new Date().getFullYear();if(!last.to)last.to=Math.max((ym(last.from)|0)+1,y-3)+'-01';b.periods.push({from:Math.min((ym(last.to)|0)+2,y)+'-01',to:''})});
     $('bdel').onclick=()=>change(()=>{st.bonds=st.bonds.filter(x=>x!==b);sel='me'});return}
   const p=st.people.find(x=>x.id===sel);if(!p){sel='me';return renderForm()}
-  f.innerHTML=`<h2>${esc(p.name||'Nuova persona')}</h2>
-  <div class="row"><label class="f">Nome<input id="pn" value="${esc(p.name)}"></label><label class="f">Colore<input type="color" id="pc" value="${esc(p.color)}"></label></div>
-  <label class="tog"><input type="checkbox" id="ph" ${p.hide?'checked':''}> Nascondi il nome nel disegno</label>
-  ${p.periods.map((q,i)=>`<div class="per"><span class="lbl">${i===0?'Arriva':(ym(p.periods[i-1].to)!=null&&ym(q.from)-ym(p.periods[i-1].to)<=0.12?'Cambia ruolo':'Ritorna')} · periodo ${i+1}</span><label class="f">Ruolo<select data-i="${i}" data-k="kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k===roleOf(p,q)?' selected':''}>${v}</option>`).join('')}</select></label><label class="f">Da${yIn(`data-i="${i}" data-k="from"`,q.from)}</label><label class="f">A (vuoto = c'è ancora)${yIn(`data-i="${i}" data-k="to"`,q.to)}</label>${q.to?`<label class="f">Come finisce<select data-i="${i}" data-k="end"><option value="via"${q.end==='spento'?'':' selected'}>Se ne va</option><option value="spento"${q.end==='spento'?' selected':''}>Si spegne</option></select></label>`:''}${p.periods.length>1?`<button data-del="${i}">Togli</button>`:''}</div>`).join('')}
-  <div class="acts"><button id="ret">+ Se ne va e ritorna</button><button id="role">+ Cambia ruolo (resta)</button><button class="danger" id="pdel">Elimina persona</button></div>
-  <p class="note">Per farla andare via compila «A» e scegli se se ne va (esce di scatto) o si spegne (diventa una stella nel cielo). Per farla tornare aggiungi un periodo, con il ruolo che ha al ritorno. Se cambia ruolo senza andarsene, usa «Cambia ruolo»: il nuovo periodo inizia quando finisce il precedente.</p>`;
+  f.innerHTML=`<h2>${esc(p.name||L('Nuova persona',"New person"))}</h2>
+  <div class="row"><label class="f">${L("Nome","Name")}<input id="pn" value="${esc(p.name)}"></label><label class="f">${L("Colore","Colour")}<input type="color" id="pc" value="${esc(p.color)}"></label></div>
+  <label class="tog"><input type="checkbox" id="ph" ${p.hide?'checked':''}> ${L("Nascondi il nome nel disegno","Hide the name in the picture")}</label>
+  ${p.periods.map((q,i)=>`<div class="per"><span class="lbl">${i===0?L('Arriva',"Arrives"):(ym(p.periods[i-1].to)!=null&&ym(q.from)-ym(p.periods[i-1].to)<=0.12?L('Cambia ruolo',"Changes role"):L('Ritorna',"Returns"))} · ${L("periodo","period")} ${i+1}</span><label class="f">${L("Ruolo","Role")}<select data-i="${i}" data-k="kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k===roleOf(p,q)?' selected':''}>${v}</option>`).join('')}</select></label><label class="f">${L("Da","From")}${yIn(`data-i="${i}" data-k="from"`,q.from)}</label><label class="f">${L("A (vuoto = c'è ancora)","To (empty = still here)")}${yIn(`data-i="${i}" data-k="to"`,q.to)}</label>${q.to?`<label class="f">${L("Come finisce","How it ends")}<select data-i="${i}" data-k="end"><option value="via"${q.end==='spento'?'':' selected'}>${L("Se ne va","Leaves")}</option><option value="spento"${q.end==='spento'?' selected':''}>${L("Si spegne","Passes away")}</option></select></label>`:''}${p.periods.length>1?`<button data-del="${i}">${L("Togli","Remove")}</button>`:''}</div>`).join('')}
+  <div class="acts"><button id="ret">${L("+ Se ne va e ritorna","+ Leaves and returns")}</button><button id="role">${L("+ Cambia ruolo (resta)","+ Changes role (stays)")}</button><button class="danger" id="pdel">${L("Elimina persona","Delete person")}</button></div>
+  <p class="note">${L("Per farla andare via compila «A» e scegli se se ne va (esce di scatto) o si spegne (diventa una stella nel cielo). Per farla tornare aggiungi un periodo, con il ruolo che ha al ritorno. Se cambia ruolo senza andarsene, usa «Cambia ruolo»: il nuovo periodo inizia quando finisce il precedente.","To make them go, fill in “To” and choose whether they leave (they shoot away) or pass away (they become a star in the sky). To bring them back, add a period with the role they have on returning. If the role changes without them leaving, use “Changes role”: the new period starts when the previous one ends.")}</p>`;
   $('pn').onchange=e=>change(()=>p.name=e.target.value);
   $('pc').onchange=e=>change(()=>p.color=e.target.value);$('ph').onchange=e=>change(()=>p.hide=e.target.checked);
   f.querySelectorAll('[data-i]').forEach(inp=>{inp.oninput=()=>inp.setCustomValidity('');inp.onchange=()=>{const k=inp.dataset.k;
-    let v=inp.value;if(k==='from'||k==='to'){v=parseYM(v);if(v===null||(k==='from'&&!v)){inp.setCustomValidity('Scrivi un anno, es. 2019 oppure 03/2019');inp.reportValidity();return}}
+    let v=inp.value;if(k==='from'||k==='to'){v=parseYM(v);if(v===null||(k==='from'&&!v)){inp.setCustomValidity(L('Scrivi un anno, es. 2019 oppure 03/2019',"Enter a year, e.g. 2019 or 03/2019"));inp.reportValidity();return}}
     change(()=>{p.periods[+inp.dataset.i][k]=v;p.periods.sort((a,b)=>(a.from||'').localeCompare(b.from||''))})}});
   f.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>change(()=>p.periods.splice(+b.dataset.del,1)));
   $('ret').onclick=()=>change(()=>{const last=p.periods.at(-1);const y=new Date().getFullYear();const m=String(new Date().getMonth()+1).padStart(2,'0');
@@ -999,10 +1012,53 @@ $('add').onclick=()=>change(()=>{const id='p'+Date.now().toString(36);const y=ne
 $('undo').onclick=()=>{if(!undo.length)return;st=undo.pop();save();layout();renderList();renderForm()};
 $('reset').onclick=()=>change(()=>{st=clone(SAMPLE);sel='me'});
 const dirB=$('dirb');
-function dirUI(){const F=!!(geo&&geo.flat),t=F?"Il tempo scorre verso destra. Tocca per farlo salire verso l'alto":"Il tempo sale verso l'alto. Tocca per farlo scorrere verso destra";dirB.textContent=F?'⇄':'⇅';dirB.title=t;dirB.setAttribute('aria-label',t)}
+function dirUI(){const F=!!(geo&&geo.flat),t=F?L("Il tempo scorre verso destra. Tocca per farlo salire verso l'alto","Time flows to the right. Tap to make it rise upwards"):L("Il tempo sale verso l'alto. Tocca per farlo scorrere verso destra","Time rises upwards. Tap to make it flow to the right");dirB.textContent=F?'⇄':'⇅';dirB.title=t;dirB.setAttribute('aria-label',t)}
 dirB.onclick=()=>{dir=geo&&geo.flat?'v':'h';save();layout()};
+$('lang').value=LANG;$('lang').onchange=e=>{try{localStorage.setItem(LKEY,e.target.value)}catch(_){}save();location.reload()};
 $('names').value=nmode;$('names').onchange=e=>{nmode=e.target.value;save();dirty=true};
-const AIPROMPT=`Sei un intervistatore gentile e paziente. Aiutami a costruire la mia «linea di vita»: le persone importanti della mia vita e i periodi in cui sono state presenti.
+const AIPROMPT=EN?`You are a kind and patient interviewer. Help me build my "life line": the important people in my life and the periods in which they were present.
+
+How to run the interview:
+- Ask me one or two questions at a time, in a warm and simple tone. Do not make long lists of questions.
+- Start with me: what I want to be called, and my month and year of birth.
+- Then go chapter by chapter: family of origin (parents, grandparents, siblings), childhood and school, friendships, loves and partners (more than one at the same time, if that is how it was), children, work, other important people.
+- For each person also ask whether their role changed over time (for example from friendship to love and back) and whether they were together with someone else on the list. For each person ask: when they came into my life; whether and when they left; whether they came back later (even several times, each return is a new period); whether they left because our paths parted or because they died.
+- If I do not remember the month, the year alone is fine. If a date is uncertain, accept an estimate.
+- On painful subjects (deaths, separations) be gentle and do not press for details.
+- Every now and then sum up what you have understood and ask me whether anyone is missing.
+
+When I tell you I am done, answer ONLY with a JSON code block, with no comments, in this exact format:
+
+{
+ "me": {"name": "Me", "born": "1990-03", "color": "#ffffff", "hide": false, "parents": ["p1", "p4"]},
+ "people": [
+  {"id": "p1", "name": "Mum", "kind": "famiglia", "color": "#c77dff", "hide": false,
+   "periods": [{"from": "1990-03", "to": ""}]},
+  {"id": "p2", "name": "Luca", "kind": "amico", "color": "#ffd43b", "hide": false,
+   "periods": [{"from": "1996-09", "to": "2004-06", "end": "via", "kind": "amico"}, {"from": "2012-03", "to": "2016-01", "end": "via", "kind": "partner"}, {"from": "2019-04", "to": "2021-06", "kind": "amico"}, {"from": "2021-06", "to": "", "kind": "partner"}]},
+  {"id": "p3", "name": "Grandpa", "kind": "famiglia", "color": "#3ee6b0", "hide": false,
+   "periods": [{"from": "1990-03", "to": "2007-12", "end": "spento"}]},
+  {"id": "p4", "name": "Dad", "kind": "famiglia", "color": "#ff8a3d", "hide": false,
+   "periods": [{"from": "1990-03", "to": ""}]}
+ ],
+ "bonds": [
+  {"id": "b1", "members": ["p1", "p4"], "periods": [{"from": "1990-03", "to": ""}]}
+ ]
+}
+
+Format rules:
+- The field names and the values of "kind" and "end" are fixed Italian words: write them exactly as shown, do not translate them. Names of people are written as I say them.
+- Dates are "YYYY-MM". If the month is not known use "-01" (e.g. "2015-01").
+- "to" is "" if the person is still part of my life.
+- "end" is given only when "to" is not empty: "via" if our paths parted, "spento" if the person died.
+- One period for each time the person was present, in order of time. Someone who leaves and returns has several periods.
+- Roles change over time: each period has its own "kind", the role the person had in that period (a friend who returns as a partner and then as a friend again has three periods with different roles). If the role changes without the person leaving, close the period and open a new one starting in the same month in which the previous one ends. The person's "kind" is their main role.
+- "kind" is one of: famiglia (family), partner, figlio (son or daughter), amico (friend), collega (work), altro (other). Use "partner" for every romantic partner: relationships can involve several people together, so several partners can have overlapping periods.
+- For people who were already there when I was born (parents, grandparents, older siblings) "from" is my date of birth: in the picture they are there from before.
+- "parents" holds the "id" of my parents (more than two, or just one, is fine): my thread grows out of theirs. If my parents were together, also put them in "bonds", with "from" when they got together if I know it.
+- "color": a vivid hexadecimal colour, different for each person, that looks good on a black background.
+- "id": short and unique for each person. "hide": always false.
+- "bonds" are the relationships between OTHER people (not with me): couples, but also relationships of three or more. "members" holds the "id" of the people involved (at least two, never my own partners) and "periods" the periods in which they were together, with "from" and "to" as above. If they split and get back together, several periods. Ask me about these relationships too (for example whether my parents or my grandparents were together, and until when). If there are none, "bonds" is [].`:`Sei un intervistatore gentile e paziente. Aiutami a costruire la mia «linea di vita»: le persone importanti della mia vita e i periodi in cui sono state presenti.
 
 Come fare l'intervista:
 - Fammi una o due domande alla volta, con tono caldo e semplice. Non fare elenchi lunghi di domande.
@@ -1047,20 +1103,20 @@ Regole del formato:
 const aid=$('aidlg');
 const openAI=()=>{$('aiprompt').value=AIPROMPT;$('aimsg').textContent='';aid.showModal()};
 $('aibtn').onclick=openAI;$('ai2').onclick=openAI;$('aiclose').onclick=()=>aid.close();
-$('aicopy').onclick=async()=>{try{await navigator.clipboard.writeText(AIPROMPT);$('aimsg').textContent='Prompt copiato. Incollalo nella chat con l\'AI.'}catch(e){$('aiprompt').select();$('aimsg').textContent='Seleziona il testo e copialo a mano (Ctrl+C).'}};
-$('aipaste').onclick=()=>{aid.close();$('json').value='';$('dmsg').textContent='Incolla qui la risposta dell\'AI e premi Importa.';dlg.showModal();$('json').focus()};
+$('aicopy').onclick=async()=>{try{await navigator.clipboard.writeText(AIPROMPT);$('aimsg').textContent=L('Prompt copiato. Incollalo nella chat con l\'AI.',"Prompt copied. Paste it into the chat with the AI.")}catch(e){$('aiprompt').select();$('aimsg').textContent=L('Seleziona il testo e copialo a mano (Ctrl+C).',"Select the text and copy it by hand (Ctrl+C).")}};
+$('aipaste').onclick=()=>{aid.close();$('json').value='';$('dmsg').textContent=L('Incolla qui la risposta dell\'AI e premi Importa.',"Paste the AI's answer here and press Import.");dlg.showModal();$('json').focus()};
 const dlg=$('dlg');
 $('io').onclick=()=>{$('json').value=JSON.stringify(st,null,1);$('dmsg').textContent='';dlg.showModal()};
 $('close').onclick=()=>dlg.close();
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('dmsg').textContent='Copiato.'}catch(e){$('json').select();$('dmsg').textContent='Seleziona e copia a mano (Ctrl+C).'}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('dmsg').textContent=L('Copiato.',"Copied.")}catch(e){$('json').select();$('dmsg').textContent=L('Seleziona e copia a mano (Ctrl+C).',"Select and copy by hand (Ctrl+C).")}};
 $('imp').onclick=()=>{try{let tx=$('json').value;const i0=tx.indexOf('{'),i1=tx.lastIndexOf('}');if(i0<0||i1<i0)throw 0;tx=tx.slice(i0,i1+1);const o=JSON.parse(tx);if(!o.me||!Array.isArray(o.people))throw 0;
-  o.me.name=String(o.me.name||'Io');o.me.born=parseYM(String(o.me.born||''))||'1990-01';o.me.hide=!!o.me.hide;if(!/^#[0-9a-f]{6}$/i.test(o.me.color||''))delete o.me.color;const rawPar=Array.isArray(o.me.parents)?o.me.parents.map(String):[];
+  o.me.name=String(o.me.name||L('Io','Me'));o.me.born=parseYM(String(o.me.born||''))||'1990-01';o.me.hide=!!o.me.hide;if(!/^#[0-9a-f]{6}$/i.test(o.me.color||''))delete o.me.color;const rawPar=Array.isArray(o.me.parents)?o.me.parents.map(String):[];
   o.people.forEach((p,i)=>{p.id=String(p.id||'i'+i);p.name=String(p.name||'');p.hide=!!p.hide;if(!KINDS[p.kind])p.kind='altro';
     p.periods=(Array.isArray(p.periods)?p.periods:[]).map(q=>({from:parseYM(String(q.from||''))||'',to:parseYM(String(q.to||''))||'',end:q.end==='spento'?'spento':'via',kind:KINDS[q.kind]?q.kind:p.kind})).filter(q=>q.from);p.color=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:PAL[i%PAL.length]});
   const seen=new Set();o.people.forEach((p,i)=>{if(seen.has(p.id))p.id+='-'+i;seen.add(p.id)});
   o.bonds=(Array.isArray(o.bonds)?o.bonds:[]).map((b,i)=>({id:String(b.id||'k'+i),members:(Array.isArray(b.members)?b.members:[]).map(String).filter(id=>seen.has(id)),periods:(Array.isArray(b.periods)?b.periods:[]).map(q=>({from:parseYM(String(q.from||''))||'',to:parseYM(String(q.to||''))||''})).filter(q=>q.from)})).filter(b=>b.members.length>=2&&b.periods.length);
   o.me.parents=rawPar.filter(id=>seen.has(id));
-  change(()=>{st=o;sel='me'});cur=startT();draw();dlg.close()}catch(e){$('dmsg').textContent='Testo non valido.'}};
+  change(()=>{st=o;sel='me'});cur=startT();draw();dlg.close()}catch(e){$('dmsg').textContent=L('Testo non valido.',"That text is not valid.")}};
 const ro=new ResizeObserver(()=>{sizeSky();layout()});ro.observe($('stage'));
 requestAnimationFrame(frame);
 layout();
