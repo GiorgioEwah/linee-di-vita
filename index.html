@@ -300,15 +300,27 @@ function makeScene(W,H,sp,flat,syPx){
   // The closer the person, the larger the figure. A figure is an offset [dx,dy] in pixels added to the ordinary line.
   const FT=1.1*ZK,FW={partner:1,figlio:1,famiglia:.8,amico:.65,collega:.4,altro:.4},FKs=Math.max(.7,Math.min(1,gap/34));
   const hs=v=>{let h=7;for(const c of String(v))h=(h*31+c.charCodeAt(0))|0;return h>>>0};
+  // the heart belongs to one person only: the partner who is still there today (the latest, if more than one)
+  let HP=null,HA=-1e9;for(const o of partners){const l=o.ps.at(-1);if(l.k==='partner'&&l.b==null&&o.pp.length&&o.pp.at(-1).a>HA){HA=o.pp.at(-1).a;HP=o}}
   for(const o of people){o.figs=[];const h=hs(o.p.id);
     o.ps.forEach((q,i)=>{const end=q.b??t1,pv=o.ps[i-1];let a=q.a,kind;
-      if(i===0){if(q.pre)return;kind=q.k==='partner'?'heart':q.k==='figlio'?'spiral':q.k==='famiglia'?'loop':q.k==='amico'?['loop','eight','double'][h%3]:'curl'}
-      else if(q.jp){if(q.k!=='partner'||pv.k==='partner')return;kind='heart'}
-      else{a=q.a+Math.min(FI,(end-q.a)/3);kind=q.k==='partner'?'heart':'loop'}
+      const hrt=o===HP&&q.k==='partner'&&Math.abs(q.a-HA)<.13;
+      if(i===0){if(q.pre)return;kind=hrt?'heart':q.k==='figlio'?'spiral':q.k==='famiglia'||q.k==='partner'?'loop':q.k==='amico'?['loop','eight','double'][h%3]:'curl'}
+      else if(q.jp){if(!hrt)return;kind='heart'}
+      else{a=q.a+Math.min(FI,(end-q.a)/3);kind=hrt?'heart':'loop'}
       if(kind==='heart')a=Math.max(a,q.a+.85*ZK); // the heart is drawn once the two threads have met, around the rope
       const T=Math.min(FT,(end-a)*.45);if(T<FT*.5)return;
-      const w=FW[q.k]??.4;o.figs.push({o,a,T,kind,r:(kind==='heart'?16:(7+10*w)*FKs)*(T/FT),side:o.dir*(i&&!q.jp?-1:1)})})}
+      const w=FW[q.k]??.4;o.figs.push({o,a,T,end,first:i===0,kind,r:(kind==='heart'?16:(7+10*w)*FKs)*(T/FT),side:o.dir*(i&&!q.jp?-1:1)})})}
+  // those who arrive together, on the same side, arrive as a group: their threads run to one point, turn around it in a ring
+  // (each a step behind the next) and then open out to their places
+  const fa=people.flatMap(o=>o.figs.filter(f=>f.first&&f.kind!=='heart')).sort((x,y)=>x.a-y.a);
+  for(let i=0;i<fa.length;){let j=i+1;while(j<fa.length&&fa[j].a-fa[i].a<.06)j++;
+    for(const sd of [-1,1]){const G=fa.slice(i,j).filter(f=>f.o.dir===sd).sort((x,y)=>x.o.lane-y.o.lane);if(G.length<2)continue;
+      const cx=G.reduce((a,f)=>a+f.o.lane,0)/G.length,R=Math.min(24,9+2.5*G.length),T=Math.min(1.6*FT,...G.map(f=>(f.end-f.a)*.45));
+      G.forEach((f,k)=>{f.kind='ring';f.cx=cx;f.R=R;f.T=T;f.phi=2*Math.PI*k/G.length})}
+    i=j}
   const figOff=(f,u)=>{const r=f.r,sd=f.side,trav=f.T*ppy,TAU=2*Math.PI;
+    if(f.kind==='ring'){const e=sm(u),en=Math.sin(Math.PI*e),th=3*Math.PI*e+f.phi;return [en*(f.cx-xAt(f.o,f.a+f.T*u)+f.R*Math.sin(th)),-en*f.R*Math.cos(th)]}
     if(f.kind==='heart'){ // drawn standing still from its lower tip, upright on the screen; then the thread leaves from the tip and goes on
       const c=.74,dx0=(f.x0??(f.x0=xAt(f.o,f.a)))-xAt(f.o,f.a+f.T*u); // it stands where it began, also sideways
       if(u>=c){const k=1-sm((u-c)/(1-c));return [dx0*k,u*trav*k]}
@@ -319,7 +331,7 @@ function makeScene(W,H,sp,flat,syPx){
     if(f.kind==='spiral'){const th=2*TAU*e,ro=r*Math.sin(Math.PI*e);return [sd*ro*Math.sin(th),ro*Math.cos(th)-ro]}
     const th=(f.kind==='double'?2:1)*TAU*e;return [sd*r*(1-Math.cos(th)),-r*Math.sin(th)]};
   // the figure's points in scene space, worked out once: [x, y, u]
-  const figPts=(f,o)=>{if(f.pts)return f.pts;const n=f.kind==='heart'?80:f.kind==='double'||f.kind==='spiral'?64:44,P=[];
+  const figPts=(f,o)=>{if(f.pts)return f.pts;const n=f.kind==='heart'||f.kind==='ring'?80:f.kind==='double'||f.kind==='spiral'?64:44,P=[];
     for(let i=0;i<=n;i++){const u=i/n,t=f.a+f.T*u,[dx,dy]=figOff(f,u);P.push([xAt(o,t)+dx,Y(t)+dy,u])}return f.pts=P};
   const inFig=(o,t)=>{for(const f of o.figs)if(t>f.a&&t<f.a+f.T)return true;return false};
   const parents=people.filter(o=>PAR.has(o.p.id));
