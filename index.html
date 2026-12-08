@@ -622,7 +622,8 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
     let exT=a0;const stream=E.cv.captureStream(30);if(amime){stream.addTrack(M.tap());M.follow({t:()=>exT,rate:spd})}
     const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2.5e6,audioBitsPerSecond:128e3}),chunks=[];
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-    const done=new Promise(r=>rec.onstop=r);rec.start(1000);
+    const done=new Promise(r=>rec.onstop=r);rec.start(); // in one piece: recorded in slices, the file's header keeps only the first slice's length and phones think the video lasts 3 seconds
+    
     $('exgo').hidden=true;$('exstop').hidden=false;
     let t0=null,lastP=0,endAt=null,raf=0,aborted=false;
     const total=(E.g.t1-a0)/spd+2.8;
