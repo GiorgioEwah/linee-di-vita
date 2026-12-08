@@ -390,7 +390,7 @@ function framePrims(g,cur,TT){
   const l2=sp>30?'':sp>0.15?MC(cm):cd+' '+MES[cm];
   A.push(['C',AX,sy,9,'#9cc4ff',.2],['C',AX,sy,3.6,'#e4efff',1],F?['T',AX-(l2?26:12),sy,[[String(cy_),'#b9d6ff']],'axn','middle',1]:['T',AX-11,l2?sy-1:sy+4.5,[[String(cy_),'#b9d6ff']],'axn','end',1]);
   if(l2)A.push(F?['T',AX-12,sy,[[l2,'#b9d6ff']],'axns','middle',1]:['T',AX-11,sy+13,[[l2,'#b9d6ff']],'axns','end',1]);
-  // comet heads: white core, halo in φ steps (2.5, 4, 6.5, 10.5, 17), a small 4-point flare, slow breathing
+  // comet heads: a white dot with a soft halo in φ steps (2.5, 4, 6.5, 10.5, 17), slow breathing
   const head=(x,c,k,big)=>C.push(['H',x,sy,c,(big?1.15:1)*(motion?1+0.08*Math.sin(TT*2*Math.PI/2.6+k*GA):1)]);
   const toS=t=>sy+(Y(t)-Y(cur));
   // comet streak behind a head that is flying out or back in
@@ -447,17 +447,15 @@ const f1=v=>+v.toFixed(1),f2=v=>+v.toFixed(2),TCLS={n17:'nm n17',n16:'nm n16',ax
 function primsSVG(P){let s='';const F=geo&&geo.flat;for(const p of P){switch(p[0]){
   case 'C':s+=`<circle cx="${f1(p[1])}" cy="${f1(p[2])}" r="${f2(p[3])}" fill="${esc(p[4])}"${p[5]<1?` opacity="${f2(p[5])}"`:''}/>`;break;
   case 'L':s+=`<line x1="${f1(p[1])}" y1="${f1(p[2])}" x2="${f1(p[3])}" y2="${f1(p[4])}" stroke="${esc(p[5])}" stroke-width="${f2(p[6])}"${p[7]<1?` stroke-opacity="${f2(p[7])}"`:''}${p[8]?' stroke-linecap="round"':''}/>`;break;
-  case 'H':{const c=esc(p[3]);s+=`<g transform="translate(${f1(p[1])},${f1(p[2])}) scale(${p[4].toFixed(3)})"><circle r="17" fill="${c}" opacity=".09"/><circle r="10.5" fill="${c}" opacity=".2"/><circle r="6.5" fill="${c}" opacity=".38"/><path d="${spark(10.5)}" fill="#fff" opacity=".5"/><circle r="4" fill="#fff" opacity=".55"/><circle r="2.5" fill="#fff"/></g>`;break}
+  case 'H':{const c=esc(p[3]);s+=`<g transform="translate(${f1(p[1])},${f1(p[2])}) scale(${p[4].toFixed(3)})"><circle r="17" fill="${c}" opacity=".09"/><circle r="10.5" fill="${c}" opacity=".2"/><circle r="6.5" fill="${c}" opacity=".38"/><circle r="4" fill="#fff" opacity=".55"/><circle r="2.5" fill="#fff"/></g>`;break}
   case 'K':s+=`<path transform="translate(${f1(p[1])},${f1(p[2])})" d="${spark(f2(p[3]))}" fill="${esc(p[4])}"${p[5]<1?` opacity="${f2(p[5])}"`:''}/>`;break;
   case 'T':s+=`<text x="${f1(p[1])}" y="${f1(p[2])}" class="${TCLS[p[4]]}" text-anchor="${p[5]}"${F?` transform="rotate(-90 ${f1(p[1])} ${f1(p[2])})"`:''}${p[6]<1?` opacity="${f2(p[6])}"`:''}>${p[3].map(([t,c])=>`<tspan fill="${esc(c)}">${esc(t)}</tspan>`).join('')}</text>`;break}}
   return s}
 const TF={n17:['600 17px "Cormorant Garamond",Georgia,serif',3.5],n16:['600 16px "Cormorant Garamond",Georgia,serif',3.5],axl:['600 12px Manrope,system-ui,sans-serif',0],axn:['700 13px Manrope,system-ui,sans-serif',3],axns:['600 11.5px Manrope,system-ui,sans-serif',3]};
-let SPK=null;
 function primsCanvas(c,P,F){for(const p of P){switch(p[0]){
   case 'C':c.globalAlpha=p[5];c.fillStyle=p[4];c.beginPath();c.arc(p[1],p[2],p[3],0,6.2832);c.fill();break;
   case 'L':c.globalAlpha=p[7];c.strokeStyle=p[5];c.lineWidth=p[6];c.lineCap=p[8]?'round':'butt';c.beginPath();c.moveTo(p[1],p[2]);c.lineTo(p[3],p[4]);c.stroke();break;
   case 'H':{const [,x,y,col,k]=p;for(const [r,f,o] of [[17,col,.09],[10.5,col,.2],[6.5,col,.38]]){c.globalAlpha=o;c.fillStyle=f;c.beginPath();c.arc(x,y,r*k,0,6.2832);c.fill()}
-    c.save();c.translate(x,y);c.scale(k,k);c.globalAlpha=.5;c.fillStyle='#fff';c.fill(SPK||(SPK=new Path2D(spark(10.5))));c.restore();
     for(const [r,o] of [[4,.55],[2.5,1]]){c.globalAlpha=o;c.fillStyle='#fff';c.beginPath();c.arc(x,y,r*k,0,6.2832);c.fill()}break}
   case 'K':c.save();c.translate(p[1],p[2]);c.globalAlpha=p[5];c.fillStyle=p[4];c.fill(new Path2D(spark(p[3])));c.restore();break;
   case 'T':{const [font,sw]=TF[p[4]];c.font=font;c.globalAlpha=p[6];c.textAlign='left';c.textBaseline='alphabetic';
