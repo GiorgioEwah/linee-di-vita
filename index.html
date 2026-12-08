@@ -598,7 +598,7 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
     const spd=+exSp.value,E=makeExporter(f,14*spd,f.vs),v=parseYM(exFrom.value),a0=Math.max(E.g.t0,v?ym(v):E.g.t0);
     E.paint(a0,0);showPrev(E.cv);
     let exT=a0;const stream=E.cv.captureStream(30);if(amime){stream.addTrack(M.tap());M.follow({t:()=>exT,rate:spd})}
-    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:f.w>f.h?10e6:8e6}),chunks=[];
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2.5e6,audioBitsPerSecond:128e3}),chunks=[];
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     const done=new Promise(r=>rec.onstop=r);rec.start(1000);
     $('exgo').hidden=true;$('exstop').hidden=false;
