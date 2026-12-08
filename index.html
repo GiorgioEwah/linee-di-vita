@@ -101,6 +101,7 @@ dialog textarea{width:100%;height:min(320px,45vh);font:13px/1.4 ui-monospace,mon
     <label class="spdw" title="Anno da cui parte l'animazione (vuoto = dall'inizio)">Parti dal <input id="from" inputmode="numeric" autocomplete="off" placeholder="inizio" aria-label="Anno di partenza dell'animazione"></label>
   </div>
   <div class="rt">
+    <button class="ic" id="dirb" aria-label="Direzione del tempo"></button>
     <button class="ic" id="snd" aria-pressed="false" aria-label="Accendi la musica" title="Musica: nasce dalle persone della tua vita (tasto M). Pianoforte: Salamander Grand Piano di Alexander Holm, CC BY 3.0">♪</button>
     <button class="ic" id="zout" aria-label="Accelera il tempo" title="Accelera il tempo (il disegno si accorcia)">−</button>
     <button class="ic" id="zfit" aria-label="Mostra tutto" title="Mostra tutto">⤢</button>
@@ -191,12 +192,12 @@ const parseYM=t=>{t=(t||'').trim();if(!t)return '';let m;
   if(m=/^(\d{4})\s*[\/\-. ]\s*(\d{1,2})$/.exec(t))return +m[2]>=1&&+m[2]<=12?m[1]+'-'+String(+m[2]).padStart(2,'0'):null;
   return null};
 const yIn=(attrs,v)=>`<input ${attrs} inputmode="numeric" autocomplete="off" placeholder="es. 2019 o 03/2019" value="${esc(showYM(v))}">`;
-let st,undo=[],nmode='all',start='',sel='me',playing=false,geo=null,span=14/12,cur,dirty=true,lastWho='';
-try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);st=o.st;nmode=['all','me','none'].includes(o.nmode)?o.nmode:(o.anon?'none':'all');start=typeof o.start==='string'?o.start:'';if(+o.span>0)span=Math.max(.04,Math.min(280,+o.span))}}catch(e){}
+let st,undo=[],nmode='all',dir='auto',start='',sel='me',playing=false,geo=null,span=14/12,cur,dirty=true,lastWho='';
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);st=o.st;nmode=['all','me','none'].includes(o.nmode)?o.nmode:(o.anon?'none':'all');start=typeof o.start==='string'?o.start:'';if(o.dir==='v'||o.dir==='h')dir=o.dir;if(+o.span>0)span=Math.max(.04,Math.min(280,+o.span))}}catch(e){}
 if(!st||!st.me||!Array.isArray(st.people))st=clone(SAMPLE);
 if(!Array.isArray(st.bonds))st.bonds=[];
 if(!Array.isArray(st.me.parents))st.me.parents=[];
-function save(){try{localStorage.setItem(KEY,JSON.stringify({st,anon:nmode!=='all',nmode,start,span}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({st,anon:nmode!=='all',nmode,start,span,dir}))}catch(e){}}
 function change(fn){undo.push(clone(st));if(undo.length>50)undo.shift();fn();save();layout();renderList();renderForm()}
 const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 // golden ratio: proportions, timings and organic motion all derive from φ
@@ -222,8 +223,8 @@ function presence(ps,t,ramp){let w=0;for(const q of ps){const b=q.b??Infinity;if
 
 
 // ===== scene: every shape of a W×H picture at zoom sp, without touching the page. The screen and the exports share it. =====
-// flat = the picture will be shown turned a quarter (narrow upright screens): time runs left to right, the ruler sits on top,
-// so the ruler leaves room for the top bar and the last column stays clear of the controls
+// flat (a number, or nothing) = the picture will be shown turned a quarter: time runs left to right and the ruler sits on top.
+// Its value is the room to leave free after the last column (the controls on screen, a small margin in an export)
 function makeScene(W,H,sp,flat){
   const b0=born();
   const people=st.people.map(p=>({p,ps:periodsOf(p)})).filter(o=>o.ps.length);
@@ -237,7 +238,7 @@ function makeScene(W,H,sp,flat){
   const Y=t=>(t1-t)*ppy; // newest at top (y=0), older further down
   const PAR=new Set(st.me.parents||[]);const rk=(k,o)=>k==='partner'?0:k==='figlio'?1:o&&PAR.has(o.p.id)?1.5:2;
   people.sort((x,y)=>rk(x.main,x)-rk(y.main,y)||x.ps[0].a-y.ps[0].a);
-  const AX=flat?96:58;
+  const AX=flat?(flat<60?64:96):58;
   // partner left of me, children right, others alternating outward
   const byId=new Map(people.map(o=>[o.p.id,o]));
   // bonds between other people (2 or more): they braid into one rope while together
@@ -248,7 +249,7 @@ function makeScene(W,H,sp,flat){
   people.forEach(o=>{if(placed.has(o))return;const k=o.main;const side=k==='partner'?-1:k==='figlio'?1:(L<=R?-1:1);put(o,side);
     if(free(o))for(const b of B)if(b.m.includes(o))for(const m of b.m)if(!placed.has(m)&&free(m))put(m,side)});
   // every column fits between the time axis and the right edge: on a narrow screen they get closer, never past the axis
-  const X0=AX+26,X1=W-(flat?176:22),gap=Math.min(110,(X1-X0)/Math.max(1,L+R)),meX=X0+gap*L+((X1-X0)-gap*(L+R))/2;
+  const X0=AX+26,X1=W-(flat||22),gap=Math.min(110,(X1-X0)/Math.max(1,L+R)),meX=X0+gap*L+((X1-X0)-gap*(L+R))/2;
   for(const o of people)o.lane=meX+o.dir*gap*o.li;
   const WA=Math.min(1,gap/46); // packed columns wave less, so neighbours don't cross
   // every shape lives in screen space: waves, braids and departures keep the same on-screen rhythm at any speed of time,
@@ -346,7 +347,7 @@ function makeScene(W,H,sp,flat){
   for(const o of people){const q=o.ps.find(q=>q.sp);if(!q)continue;
     const nr=flat?2:3,row=k%nr,col=Math.floor(k/nr);k++;
     // turned picture: the sky is the narrow strip ahead of the heads, so the stars keep to its far edge, well clear of the living
-    o.star={q,x:Math.max(AX+34,Math.min(W-(flat?190:110),o.lane+(col%2?24:-24))),y:flat?18+row*Math.max(26,H*SY*.3)+((col*37)%10):95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
+    o.star={q,x:Math.max(AX+34,Math.min(W-(flat?flat+14:110),o.lane+(col%2?24:-24))),y:flat?18+row*Math.max(26,H*SY*.3)+((col*37)%10):95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
   return {W,H,sp,Y,ppy,t0,t1,people,xAt,meXAt,b0,meX,RA,bondW,FO,FI,ZK,AX,TPX,kMax,tileData};
 }
 // ===== screen: the scene at the page's size; each strip becomes its own small <svg> inside one GPU layer =====
@@ -354,9 +355,9 @@ const NS='http://www.w3.org/2000/svg';
 const sw=([d,c,w,o])=>`<path d="${d}" stroke="${esc(c)}" stroke-width="${+w.toFixed(2)}"${o<1?` stroke-opacity="${o}"`:''}/>`;
 function layout(){
   const sg=$('stage'),PW=sg.clientWidth,PH=sg.clientHeight;if(!PW||!PH)return;
-  // on a narrow upright screen the whole picture is drawn lying down and turned a quarter clockwise: more room for the columns
-  const flat=PW<=600&&PH>PW,W=flat?PH:PW,H=flat?PW:PH,svg=$('svg'),thw=$('thw');
-  const g=makeScene(W,H,span,flat),AX=g.AX,tl=$('tl');tl.textContent='';g.flat=flat;
+  // lying down, the whole picture is drawn sideways and turned a quarter clockwise. You choose; until you do, narrow upright screens lie down
+  const flat=dir==='h'||(dir==='auto'&&PW<=600&&PH>PW),W=flat?PH:PW,H=flat?PW:PH,svg=$('svg'),thw=$('thw');
+  const g=makeScene(W,H,span,flat?(PW<=600?176:84):0),AX=g.AX,tl=$('tl');tl.textContent='';g.flat=flat;
   g.tiles=new Map();
   g.buildTile=k=>{const T=g.tileData(k),el=document.createElementNS(NS,'svg');el.setAttribute('width',W);el.setAttribute('height',g.TPX);el.style.top=T.oy+'px';
     el.innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${T.groups.map(G=>`<g class="thr" data-id="${esc(G.id)}">${G.strokes.map(sw).join('')}${G.hit?`<path d="M${G.hit[0].toFixed(1)},${G.hit[1].toFixed(1)}L${G.hit[0].toFixed(1)},${G.hit[2].toFixed(1)}" stroke="transparent" stroke-width="${G.hit[3]}" style="cursor:pointer"/>`:''}</g>`).join('')}<g pointer-events="none">${T.front.map(sw).join('')}</g></g>`;
@@ -366,7 +367,7 @@ function layout(){
     thw.style.cssText=`left:0;top:0;right:auto;bottom:auto;width:${W-AX-6}px;height:${H-H*SY}px;transform-origin:0 0;transform:translate(${PW-H*SY}px,${AX+6}px) rotate(90deg)`}
   else{svg.style.cssText='';thw.style.cssText=`top:${H*SY}px;left:${AX+6}px`}
   tl.style.left=-(AX+6)+'px';
-  geo=g;sizeSky();M.build();
+  geo=g;sizeSky();M.build();dirUI();
   dirty=true;draw();
 }
 // ===== one frame as a list of simple marks, drawn as SVG on screen and on a canvas in the exports:
@@ -379,7 +380,8 @@ function framePrims(g,cur,TT){
   // time lives only on the left ruler: labels against a thin line, "now" is a bright dot with its date
   A.push(['L',AX,0,AX,H,'#9cc4ff',1,.16]);
   const lo=Math.max(t0,cur-(H-sy)/ppy),hi=Math.min(t1,cur+sy/ppy),yS=t=>sy+(cur-t)*ppy;
-  const tk=(t,major,lab)=>{const y=yS(t);A.push(['L',AX-(major?6:3),y,AX,y,'#9cc4ff',1,.35]);if(lab!==''&&Math.abs(y-sy)>(F?42:24))A.push(F?['T',AX-11,y,[[String(lab),'#8ea3d6']],'axl','middle',1]:['T',AX-11,y+4,[[String(lab),'#8ea3d6']],'axl','end',1])};
+  let ly=1e9;const tk=(t,major,lab)=>{const y=yS(t);A.push(['L',AX-(major?6:3),y,AX,y,'#9cc4ff',1,.35]);if(F&&lab!==''){if(Math.abs(y-ly)<38)lab='';else ly=y} // lying down the words sit side by side: keep them apart
+    if(lab!==''&&Math.abs(y-sy)>(F?42:24))A.push(F?['T',AX-11,y,[[String(lab),'#8ea3d6']],'axl','middle',1]:['T',AX-11,y+4,[[String(lab),'#8ea3d6']],'axl','end',1])};
   if(sp>1.5){const every=sp>30?10:sp>12?5:sp>5?2:1;for(let y=Math.ceil(lo);y<=hi;y++)tk(y,y%every===0,y%every===0?y:'')}
   else if(sp>0.15){const ev=sp>0.8?3:1;for(let y=Math.floor(lo);y<=hi;y++)for(let m=0;m<12;m++){const t=y+m/12;if(t<lo||t>hi)continue;tk(t,m%ev===0,m%ev===0?(m===0?y:MC(m)):'')}}
   else{const ev=sp>0.08?7:1;for(let y=Math.floor(lo);y<=hi;y++)for(let m=0;m<12;m++){const dm=new Date(y,m+1,0).getDate();for(let d=1;d<=dm;d++){const t=y+(m+(d-1)/dm)/12;if(t<lo||t>hi)continue;const lab=d===1||(d-1)%ev===0;tk(t,lab,!lab?'':d>1?d:m===0?y:MC(m))}}}
@@ -450,7 +452,7 @@ function primsSVG(P){let s='';const F=geo&&geo.flat;for(const p of P){switch(p[0
   return s}
 const TF={n17:['600 17px "Cormorant Garamond",Georgia,serif',3.5],n16:['600 16px "Cormorant Garamond",Georgia,serif',3.5],axl:['600 12px Manrope,system-ui,sans-serif',0],axn:['700 13px Manrope,system-ui,sans-serif',3],axns:['600 11.5px Manrope,system-ui,sans-serif',3]};
 let SPK=null;
-function primsCanvas(c,P){for(const p of P){switch(p[0]){
+function primsCanvas(c,P,F){for(const p of P){switch(p[0]){
   case 'C':c.globalAlpha=p[5];c.fillStyle=p[4];c.beginPath();c.arc(p[1],p[2],p[3],0,6.2832);c.fill();break;
   case 'L':c.globalAlpha=p[7];c.strokeStyle=p[5];c.lineWidth=p[6];c.lineCap=p[8]?'round':'butt';c.beginPath();c.moveTo(p[1],p[2]);c.lineTo(p[3],p[4]);c.stroke();break;
   case 'H':{const [,x,y,col,k]=p;for(const [r,f,o] of [[17,col,.09],[10.5,col,.2],[6.5,col,.38]]){c.globalAlpha=o;c.fillStyle=f;c.beginPath();c.arc(x,y,r*k,0,6.2832);c.fill()}
@@ -458,8 +460,9 @@ function primsCanvas(c,P){for(const p of P){switch(p[0]){
     for(const [r,o] of [[4,.55],[2.5,1]]){c.globalAlpha=o;c.fillStyle='#fff';c.beginPath();c.arc(x,y,r*k,0,6.2832);c.fill()}break}
   case 'K':c.save();c.translate(p[1],p[2]);c.globalAlpha=p[5];c.fillStyle=p[4];c.fill(new Path2D(spark(p[3])));c.restore();break;
   case 'T':{const [font,sw]=TF[p[4]];c.font=font;c.globalAlpha=p[6];c.textAlign='left';c.textBaseline='alphabetic';
-    const ws=p[3].map(([t])=>c.measureText(t).width),tot=ws.reduce((a,b)=>a+b,0);let x=p[5]==='middle'?p[1]-tot/2:p[5]==='end'?p[1]-tot:p[1];
-    p[3].forEach(([t,col],i)=>{if(sw){c.lineWidth=sw;c.lineJoin='round';c.strokeStyle='#08143c';c.strokeText(t,x,p[2])}c.fillStyle=col;c.fillText(t,x,p[2]);x+=ws[i]});break}}}
+    const ws=p[3].map(([t])=>c.measureText(t).width),tot=ws.reduce((a,b)=>a+b,0),bx=F?0:p[1],by=F?0:p[2];let x=p[5]==='middle'?bx-tot/2:p[5]==='end'?bx-tot:bx;
+    if(F){c.save();c.translate(p[1],p[2]);c.rotate(-Math.PI/2)}
+    p[3].forEach(([t,col],i)=>{if(sw){c.lineWidth=sw;c.lineJoin='round';c.strokeStyle='#08143c';c.strokeText(t,x,by)}c.fillStyle=col;c.fillText(t,x,by);x+=ws[i]});if(F)c.restore();break}}}
   c.globalAlpha=1}
 function draw(){
   if(!geo)return;
@@ -531,10 +534,12 @@ function paintHaze(c,W,H){c.globalAlpha=1;c.globalCompositeOperation='source-ove
   c.save();c.translate(W*.5,H*.38);c.scale(1.2*W,.9*H);const rg=c.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(.58,'rgba(2,6,22,0)');rg.addColorStop(1,'rgba(2,6,22,.55)');c.fillStyle=rg;c.fillRect(-1,-1,2,2);c.restore();
   const lg=c.createLinearGradient(0,0,0,H);lg.addColorStop(.4,'rgba(20,48,120,0)');lg.addColorStop(.62,'rgba(20,48,120,.2)');lg.addColorStop(1,'rgba(42,84,176,.5)');c.fillStyle=lg;c.fillRect(0,0,W,H)}
 function makeExporter(f,sp,s){
-  const W=f.w,H=f.h,g=makeScene(W,H,sp),cv=document.createElement('canvas');cv.width=Math.round(W*s);cv.height=Math.round(H*s);
+  // the export lies down or stands up like the view on screen: the page keeps its shape, the picture inside is turned
+  const F=!!(geo&&geo.flat),CW=f.w,CH=f.h,W=F?CH:CW,H=F?CW:CH,g=makeScene(W,H,sp,F?30:0),cv=document.createElement('canvas');g.flat=F;cv.width=Math.round(CW*s);cv.height=Math.round(CH*s);
+  const scn=()=>{c.setTransform(s,0,0,s,0,0);if(F){c.translate(CW,0);c.rotate(Math.PI/2)}}; // scene coordinates → page
   const c=cv.getContext('2d',{alpha:false}),TP=g.TPX,TS=Math.round(TP*s),tiles=new Map(),sy=H*SY;
   // a strip of threads is rasterised once on its own transparent canvas, then only moved
-  const tile=k=>{let T=tiles.get(k);if(T)return T;const D=g.tileData(k),tc=document.createElement('canvas');tc.width=cv.width;tc.height=TS;
+  const tile=k=>{let T=tiles.get(k);if(T)return T;const D=g.tileData(k),tc=document.createElement('canvas');tc.width=Math.round(W*s);tc.height=TS;
     const x=tc.getContext('2d');x.setTransform(s,0,0,s,0,0);x.lineCap='round';x.lineJoin='round';
     const one=([d,col,w,o])=>{x.globalAlpha=o;x.strokeStyle=col;x.lineWidth=w;x.stroke(new Path2D(d))};
     for(const G of D.groups)G.strokes.forEach(one);D.front.forEach(one);
@@ -545,14 +550,14 @@ function makeExporter(f,sp,s){
     const [a,b]=range(cur);for(let k=a;k<=b;k++)tile(k);for(const k of [...tiles.keys()])if(k<a-2||k>b+2)tiles.delete(k);
     c.setTransform(s,0,0,s,0,0);c.globalCompositeOperation='source-over';
     if(still)M.next=Infinity;
-    paintSky(c,W,H,(cur-g.t0)*g.ppy,tm*1000,M);paintDust(c,g,tiles,cur,tm);
+    paintSky(c,CW,CH,(cur-g.t0)*g.ppy,tm*1000,M,F);scn();paintDust(c,g,tiles,cur,tm);
     // threads: added like light ('screen'), only right of the time axis and below the year line
-    c.save();c.beginPath();c.rect(g.AX+6,sy,W,H);c.clip();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='screen';c.globalAlpha=1;
+    c.save();c.beginPath();c.rect(g.AX+6,sy,W,H);c.clip();if(F)c.setTransform(0,1,-1,0,cv.width,0);else c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='screen';c.globalAlpha=1;
     const base=Math.round((sy-g.Y(cur))*s);for(let k=a;k<=b;k++)c.drawImage(tiles.get(k).cv,0,base+k*TS);
-    c.restore();c.setTransform(s,0,0,s,0,0);c.globalCompositeOperation='source-over';
-    const P=framePrims(g,cur,tm);primsCanvas(c,P.axis);
-    c.save();c.beginPath();c.rect(g.AX+6,-20,W,H+40);c.clip();primsCanvas(c,P.clip);c.restore();
-    primsCanvas(c,P.over);paintHaze(c,W,H)};
+    c.restore();scn();c.globalCompositeOperation='source-over';
+    const P=framePrims(g,cur,tm);primsCanvas(c,P.axis,F);
+    c.save();c.beginPath();c.rect(g.AX+6,-20,W,H+40);c.clip();primsCanvas(c,P.clip,F);c.restore();
+    primsCanvas(c,P.over,F);c.setTransform(s,0,0,s,0,0);paintHaze(c,CW,CH)};
   return {g,cv,paint}}
 const fontsReady=()=>Promise.all(['600 17px "Cormorant Garamond"','600 12px Manrope','700 13px Manrope'].map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>document.fonts.ready);
 // a one-page PDF around a JPEG, written by hand (no library): catalog, pages, page, image, drawing
@@ -596,7 +601,7 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
   exReset();$('exgo').disabled=true;$('exmsg').textContent='Preparo…';exporting=true;await fontsReady();
   try{if(!vid){
     // the whole timeline fits under the year line: the same framing as "Mostra tutto", sized for this page
-    const g0=makeScene(f.w,f.h,14),sp=(g0.t1-g0.t0)*(f.h-150)/(f.h*(1-SY)-24),E=makeExporter(f,sp,f.ps);
+    const g0=makeScene(f.w,f.h,14),FX=geo.flat,TH=FX?f.w:f.h,sp=(g0.t1-g0.t0)*(TH-(FX?40:150))/(TH*(1-SY)-24),E=makeExporter(f,sp,f.ps);
     E.paint(E.g.t1,0,true);showPrev(E.cv);
     exOut={name:`linee-di-vita-${f.name}.pdf`,blob:await pdfFromCanvas(E.cv,Math.round(f.w*.75),Math.round(f.h*.75))};
     $('exmsg').textContent='PDF pronto.';$('exsave').hidden=false;$('exgo').hidden=true;exporting=false;return}
@@ -912,6 +917,9 @@ $('add').onclick=()=>change(()=>{const id='p'+Date.now().toString(36);const y=ne
   st.people.push({id,name:'',kind:'amico',color:PAL[st.people.length%PAL.length],hide:false,periods:[{from:(y-2)+'-01',to:'',kind:'amico'}]});sel=id});
 $('undo').onclick=()=>{if(!undo.length)return;st=undo.pop();save();layout();renderList();renderForm()};
 $('reset').onclick=()=>change(()=>{st=clone(SAMPLE);sel='me'});
+const dirB=$('dirb');
+function dirUI(){const F=!!(geo&&geo.flat),t=F?"Il tempo scorre verso destra. Tocca per farlo salire verso l'alto":"Il tempo sale verso l'alto. Tocca per farlo scorrere verso destra";dirB.textContent=F?'⇄':'⇅';dirB.title=t;dirB.setAttribute('aria-label',t)}
+dirB.onclick=()=>{dir=geo&&geo.flat?'v':'h';save();layout()};
 $('names').value=nmode;$('names').onchange=e=>{nmode=e.target.value;save();dirty=true};
 const AIPROMPT=`Sei un intervistatore gentile e paziente. Aiutami a costruire la mia «linea di vita»: le persone importanti della mia vita e i periodi in cui sono state presenti.
 
