@@ -585,7 +585,7 @@ async function saveFile(name,blob){
 const exd=$('exdlg');let exporting=false,exOut=null,exStop=null;
 const exFrom=$('exfrom'),exSp=$('exspd');
 const exInfo=()=>{const vid=$('extype').value==='video';$('exvid').hidden=!vid;if(!geo)return;
-  const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+2.8;
+  const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+(M.on?5.8:2.8);
   $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:"Tutta la vita in un'unica pagina lunga, dall'anno di partenza a oggi, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità."};
 const exReset=()=>{exOut=null;$('exsave').hidden=true;$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;$('exmsg').textContent='';$('expw').textContent=''};
 ['extype','exfmt','exspd'].forEach(id=>$(id).onchange=()=>{exReset();exInfo()});
@@ -626,13 +626,13 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
     
     $('exgo').hidden=true;$('exstop').hidden=false;
     let t0=null,lastP=0,endAt=null,raf=0,aborted=false;
-    const total=(E.g.t1-a0)/spd+2.8;
+    const total=(E.g.t1-a0)/spd+(amime?5.8:2.8);
     exStop=abort=>{aborted=abort;cancelAnimationFrame(raf);exStop=null;M.follow(null);M.untap();if(rec.state!=='inactive')rec.stop();stream.getTracks().forEach(t=>t.stop())};
     const step=now=>{raf=requestAnimationFrame(step);if(t0==null)t0=now;const el=(now-t0)/1000;
       if(now-lastP<30)return;lastP=now;
-      // 0.8 s still at the start, then time runs at the chosen speed, then 2 s still on today
+      // 0.8 s still at the start, then time runs at the chosen speed, then 2 s still on today (5 with music, while the last chord rings)
       const cur=exT=a0+Math.max(0,el-.8)*spd;E.paint(cur,el);
-      if(cur>=E.g.t1&&endAt==null)endAt=el+2;
+      if(cur>=E.g.t1&&endAt==null)endAt=el+(amime?5:2);
       $('exmsg').textContent=`Registrazione… ${Math.min(Math.round(el),Math.round(total))} / ${Math.round(total)} s`;
       if(endAt!=null&&el>=endAt&&exStop)exStop(false)};
     raf=requestAnimationFrame(step);
@@ -689,9 +689,9 @@ const M=(()=>{
   const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   let ac=null,master,bus,send,padBus,out,an,on=false,timer=0,voices=0,R=rng(1),taps=[],smp=[];
   let who=[],ev=[],fol=null,prevT=null,wMax=3,sig=[],TR=-2,BASE=72,VAR=[0,0,0],MEL={};
-  let sec='A',bi=7,stepI=0,nextT=0,bpm=72,I=.4,hold=0,mel=false,first=true,S={warm:.4,loss:0,nov:0,light:.6,here:[],duet:false,kid:false};
+  let sec='A',bi=7,stepI=0,nextT=0,bpm=72,I=.4,hold=0,mel=false,first=true,coda=false,ended=false,cscale=1,S={warm:.4,loss:0,nov:0,light:.6,here:[],duet:false,kid:false};
   const log=[];
-  const lifeT=()=>fol?fol.t():cur,moving=()=>!!fol||playing;
+  const lifeT=()=>fol?fol.t():cur,moving=()=>!!fol||playing,speed=()=>fol?fol.rate:rate();
   const panOf=id=>{if(!geo||id==='me')return 0;const o=geo.people.find(o=>o.p.id===id);return o?cl((o.lane-geo.meX)/(geo.W*.5),-1,1)*.7:0};
   const kindAt=(o,t)=>{for(const q of o.ps)if(t>=q.a&&t<=(q.b??1e9))return q.k;return o.ps[0].k};
   // the life as dated events: births, arrivals, returns, departures, deaths
@@ -772,16 +772,28 @@ const M=(()=>{
     else{if(x.w>.6)hold=2;piano(n1,.14+.1*x.w,e*10,when,pan)}} // someone dies: the music falls silent around one note
   function newBar(when,t){sense(t);const go=moving();
     I+=(S.warm-I)*.35;bpm+=(BASE-14*S.loss+4*S.nov-bpm)*.3;if(hold>0)hold--;
+    // the ending: the story stops at the present and the music knows how far that is. A few bars before, it takes the last
+    // bars of the phrase it is in, stretches or tightens them a little so that they land there, and slows into a final chord.
+    const rem=go?(NOW-t)/speed():1e9,bl=240/bpm;
+    if(coda&&rem>6*bl)coda=false;
+    if(!coda&&go&&t>=born()&&rem>0&&rem<=4.6*bl){coda=true;bi=7-cl(Math.round(rem/bl-.28),1,4);mel=true;hold=0;sig=[]}
     if(++bi>=8)bi=0;
-    if(bi%4===0){let w=S.loss>.4?'C':S.light>.7?'B':'A';if(w==='B'&&sec==='B'&&bi===0)w='A'; // hope is a visit, home is where it returns
+    cscale=coda?cl(rem/((8-bi+.28)*bl),.7,1.5):1;
+    if(!coda&&bi%4===0){let w=S.loss>.4?'C':S.light>.7?'B':'A';if(w==='B'&&sec==='B'&&bi===0)w='A'; // hope is a visit, home is where it returns
       if(w!==sec){sec=w;bi=0}
       mel=go&&t>=born()&&(first||bi===4||R()>.18);first=false} // now and then the right hand rests for a phrase
     const [r,min]=CH[SEC[sec].ch[bi]],len=240/bpm;
     padBus.gain.setTargetAtTime(hold>0?.2:1,when,.4);master.gain.setTargetAtTime(go?1:.65,when,.8);
     if(I>.35)[r+12,r+19,r+27+(min?0:1)].forEach(m=>pad(m,.03*I,len*1.1,when))}
   // rubato: a phrase leans forward in the middle and slows into its last notes; a breath before the theme starts again
-  const stepDur=()=>{const p=(bi%4)*8+stepI%8;return 30/bpm*(1-.035*Math.sin(Math.PI*p/31)+(p>28?.07*(p-28):0)+(p===31&&bi===7?.12:0))};
-  function step(when){const t=lifeT(),s=stepI%8;if(s===0)newBar(when,t);
+  const stepDur=()=>{const p=(bi%4)*8+stepI%8;return 30/bpm*(1-.035*Math.sin(Math.PI*p/31)+(p>28?.07*(p-28):0)+(p===31&&bi===7?.12:0))*(coda?cscale*(bi===7?1+.06*(stepI%8):1):1)};
+  // the last chord, rolled from the bass up and left to ring: home (C) after the home and hope phrases, A minor after grief
+  function finale(when){const g=sec==='C',ns=g?[45,52,57,60,64,69]:[36,43,48,55,64,67,72],v=.3+.18*I;
+    ns.forEach((m,i)=>piano(m,v*(i===0?1.1:i===ns.length-1?1.05:.8),5,when+.05+i*.085+R()*.01,i?.05:-.15));
+    padBus.gain.setTargetAtTime(0,when,.5);ended=true;coda=false;cscale=1;sig=[]}
+  function step(when){const t=lifeT(),s=stepI%8;
+    if((t>=NOW-1e-4&&(coda||(prevT!=null&&prevT<NOW-1e-4&&t-prevT<1.5)))||(coda&&s===0&&bi===7)){finale(when);prevT=t;return}
+    if(s===0)newBar(when,t);
     if(prevT!=null&&t>prevT&&t-prevT<1.5){const hit=ev.filter(x=>x.t>prevT&&x.t<=t);for(const x of hit){if(x.k==='nascita'){sec='A';bi=7;first=true;hold=0;sig=[]}else if(sig.length<2)sig.push(x)}} // my own theme begins at the next bar
     prevT=t;
     const go=moving(),X=SEC[sec],name=X.ch[bi],[r,min]=CH[name],e=30/bpm,barEnd=(8-s)*e+.35;
@@ -796,17 +808,19 @@ const M=(()=>{
       piano(m,v,len+.35,w,.1);
       if(S.duet&&du>=2)piano(sixth(m,name==='E'?[0,2,4,5,8,9,11]:[0,2,4,5,7,9,11]),v*.55,len+.3,w+.012,-.22);
       if(S.kid&&du>=4)piano(m+12,v*.3,len+.6,w+.025,.35)}}
-  function tick(){if(!ac||!on)return;const now=ac.currentTime;if(nextT<now)nextT=now+.08;while(nextT<now+.25){step(nextT);nextT+=stepDur();stepI++}}
+  function tick(){if(!ac||!on)return;
+    if(ended){if(lifeT()>=NOW-.05)return;ended=false;sec='A';bi=7;stepI=0;nextT=0;first=true;prevT=null} // after the last chord, silence, until time moves back
+    const now=ac.currentTime;if(nextT<now)nextT=now+.08;while(!ended&&nextT<now+.25){step(nextT);nextT+=stepDur();stepI++}}
   function set(v){on=!!v;try{localStorage.setItem(SKEY,on?'1':'0')}catch(e){}
     clearInterval(timer);
-    if(on){if(!ac)init();ac.resume();R=rng(hash(st.people.map(p=>p.id).join('|')));prevT=null;timer=setInterval(tick,50);tick()}
+    if(on){if(!ac)init();ac.resume();R=rng(hash(st.people.map(p=>p.id).join('|')));prevT=null;ended=coda=false;timer=setInterval(tick,50);tick()}
     else if(ac){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.2);setTimeout(()=>{if(!on)ac.suspend()},1500)}}
   let wanted=false;try{wanted=localStorage.getItem(SKEY)==='1'}catch(e){}
   return {build,set,wanted,get on(){return on},
     follow(f){fol=f;prevT=null},
     tap(){const d=ac.createMediaStreamDestination();out.connect(d);taps.push(d);return d.stream.getAudioTracks()[0]},
     untap(){taps.forEach(d=>{try{out.disconnect(d)}catch(e){}});taps=[]},
-    dbg:{log,ev:()=>ev,SEC,state:()=>({VAR,TR,BASE,sec,bi,bpm,voices,I,mel,hold,samples:smp.length,offs:smp.map(s=>+s.off.toFixed(3)),light:S.light,warm:S.warm,loss:S.loss,nov:S.nov,duet:S.duet,kid:S.kid}),
+    dbg:{log,ev:()=>ev,SEC,now:()=>NOW,state:()=>({coda,ended,cscale,VAR,TR,BASE,sec,bi,bpm,voices,I,mel,hold,samples:smp.length,offs:smp.map(s=>+s.off.toFixed(3)),light:S.light,warm:S.warm,loss:S.loss,nov:S.nov,duet:S.duet,kid:S.kid}),
       peak(){if(!an)return 0;const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(const v of b)p=Math.max(p,Math.abs(v));return p}}}})();
 const sndB=$('snd'),sndUI=()=>{sndB.setAttribute('aria-pressed',M.on);sndB.setAttribute('aria-label',M.on?'Spegni la musica':'Accendi la musica')};
 sndB.onclick=()=>{M.set(!M.on);sndUI()};
