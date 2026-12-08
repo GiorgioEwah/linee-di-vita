@@ -222,7 +222,9 @@ function presence(ps,t,ramp){let w=0;for(const q of ps){const b=q.b??Infinity;if
 
 
 // ===== scene: every shape of a W×H picture at zoom sp, without touching the page. The screen and the exports share it. =====
-function makeScene(W,H,sp){
+// flat = the picture will be shown turned a quarter (narrow upright screens): time runs left to right, the ruler sits on top,
+// so the ruler leaves room for the top bar and the last column stays clear of the controls
+function makeScene(W,H,sp,flat){
   const b0=born();
   const people=st.people.map(p=>({p,ps:periodsOf(p)})).filter(o=>o.ps.length);
   // "from = my birth" means: already there when I was born, so the thread comes from further back
@@ -231,11 +233,11 @@ function makeScene(W,H,sp){
   for(const o of people){const f=o.ps[0];if(isPre(f.a)){f.a=tS;f.pre=true}else if(f.a<=tS)f.pre=true}
   for(const o of people){o.pm=mergeP(o.ps);o.isP=o.ps.some(q=>q.k==='partner');o.main=o.isP?'partner':o.ps[0].k}
   const t0=tS,t1=NOW;
-  const ppy=(H-150)/sp;
+  const ppy=(H-(flat?40:150))/sp;
   const Y=t=>(t1-t)*ppy; // newest at top (y=0), older further down
   const PAR=new Set(st.me.parents||[]);const rk=(k,o)=>k==='partner'?0:k==='figlio'?1:o&&PAR.has(o.p.id)?1.5:2;
   people.sort((x,y)=>rk(x.main,x)-rk(y.main,y)||x.ps[0].a-y.ps[0].a);
-  const AX=58;
+  const AX=flat?96:58;
   // partner left of me, children right, others alternating outward
   const byId=new Map(people.map(o=>[o.p.id,o]));
   // bonds between other people (2 or more): they braid into one rope while together
@@ -246,7 +248,7 @@ function makeScene(W,H,sp){
   people.forEach(o=>{if(placed.has(o))return;const k=o.main;const side=k==='partner'?-1:k==='figlio'?1:(L<=R?-1:1);put(o,side);
     if(free(o))for(const b of B)if(b.m.includes(o))for(const m of b.m)if(!placed.has(m)&&free(m))put(m,side)});
   // every column fits between the time axis and the right edge: on a narrow screen they get closer, never past the axis
-  const X0=AX+26,X1=W-22,gap=Math.min(110,(X1-X0)/Math.max(1,L+R)),meX=X0+gap*L+((X1-X0)-gap*(L+R))/2;
+  const X0=AX+26,X1=W-(flat?176:22),gap=Math.min(110,(X1-X0)/Math.max(1,L+R)),meX=X0+gap*L+((X1-X0)-gap*(L+R))/2;
   for(const o of people)o.lane=meX+o.dir*gap*o.li;
   const WA=Math.min(1,gap/46); // packed columns wave less, so neighbours don't cross
   // every shape lives in screen space: waves, braids and departures keep the same on-screen rhythm at any speed of time,
@@ -350,14 +352,19 @@ function makeScene(W,H,sp){
 const NS='http://www.w3.org/2000/svg';
 const sw=([d,c,w,o])=>`<path d="${d}" stroke="${esc(c)}" stroke-width="${+w.toFixed(2)}"${o<1?` stroke-opacity="${o}"`:''}/>`;
 function layout(){
-  const svg=$('svg'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
-  const g=makeScene(W,H,span),AX=g.AX,tl=$('tl');tl.textContent='';
+  const sg=$('stage'),PW=sg.clientWidth,PH=sg.clientHeight;if(!PW||!PH)return;
+  // on a narrow upright screen the whole picture is drawn lying down and turned a quarter clockwise: more room for the columns
+  const flat=PW<=600&&PH>PW,W=flat?PH:PW,H=flat?PW:PH,svg=$('svg'),thw=$('thw');
+  const g=makeScene(W,H,span,flat),AX=g.AX,tl=$('tl');tl.textContent='';g.flat=flat;
   g.tiles=new Map();
   g.buildTile=k=>{const T=g.tileData(k),el=document.createElementNS(NS,'svg');el.setAttribute('width',W);el.setAttribute('height',g.TPX);el.style.top=T.oy+'px';
     el.innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${T.groups.map(G=>`<g class="thr" data-id="${esc(G.id)}">${G.strokes.map(sw).join('')}${G.hit?`<path d="M${G.hit[0].toFixed(1)},${G.hit[1].toFixed(1)}L${G.hit[0].toFixed(1)},${G.hit[2].toFixed(1)}" stroke="transparent" stroke-width="${G.hit[3]}" style="cursor:pointer"/>`:''}</g>`).join('')}<g pointer-events="none">${T.front.map(sw).join('')}</g></g>`;
     tl.appendChild(el);return {el,dust:T.dust}};
   svg.innerHTML=`<defs><clipPath id="axc"><rect x="${AX+6}" y="-20" width="${W}" height="${H+40}"/></clipPath></defs><g id="axg"></g><g id="dyn"></g>`;
-  $('thw').style.top=(H*SY)+'px';$('thw').style.left=(AX+6)+'px';tl.style.left=-(AX+6)+'px';
+  if(flat){svg.style.cssText=`inset:auto;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;transform:translate(${PW}px,0) rotate(90deg)`;
+    thw.style.cssText=`left:0;top:0;right:auto;bottom:auto;width:${W-AX-6}px;height:${H-H*SY}px;transform-origin:0 0;transform:translate(${PW-H*SY}px,${AX+6}px) rotate(90deg)`}
+  else{svg.style.cssText='';thw.style.cssText=`top:${H*SY}px;left:${AX+6}px`}
+  tl.style.left=-(AX+6)+'px';
   geo=g;sizeSky();M.build();
   dirty=true;draw();
 }
@@ -366,19 +373,19 @@ function layout(){
 // ['K',x,y,r,fill,op] 4-point spark · ['T',x,y,[[text,colour]…],style,anchor,op] text
 const myLab=()=>nmode==='all'?(st.me.hide?null:st.me.name):nmode==='me'?'io':null;
 function framePrims(g,cur,TT){
-  const {W,H,Y,ppy,people,xAt,meXAt,b0,t0,t1,AX,sp}=g,sy=H*SY,AXC=AX+6,MC=m=>MES[m][0].toUpperCase()+MES[m].slice(1);
+  const {W,H,Y,ppy,people,xAt,meXAt,b0,t0,t1,AX,sp}=g,F=g.flat,sy=H*SY,AXC=AX+6,MC=m=>MES[m][0].toUpperCase()+MES[m].slice(1);
   const A=[],C=[],O=[];let n=0;
   // time lives only on the left ruler: labels against a thin line, "now" is a bright dot with its date
   A.push(['L',AX,0,AX,H,'#9cc4ff',1,.16]);
   const lo=Math.max(t0,cur-(H-sy)/ppy),hi=Math.min(t1,cur+sy/ppy),yS=t=>sy+(cur-t)*ppy;
-  const tk=(t,major,lab)=>{const y=yS(t);A.push(['L',AX-(major?6:3),y,AX,y,'#9cc4ff',1,.35]);if(lab!==''&&Math.abs(y-sy)>24)A.push(['T',AX-11,y+4,[[String(lab),'#8ea3d6']],'axl','end',1])};
+  const tk=(t,major,lab)=>{const y=yS(t);A.push(['L',AX-(major?6:3),y,AX,y,'#9cc4ff',1,.35]);if(lab!==''&&Math.abs(y-sy)>(F?42:24))A.push(F?['T',AX-11,y,[[String(lab),'#8ea3d6']],'axl','middle',1]:['T',AX-11,y+4,[[String(lab),'#8ea3d6']],'axl','end',1])};
   if(sp>1.5){const every=sp>30?10:sp>12?5:sp>5?2:1;for(let y=Math.ceil(lo);y<=hi;y++)tk(y,y%every===0,y%every===0?y:'')}
   else if(sp>0.15){const ev=sp>0.8?3:1;for(let y=Math.floor(lo);y<=hi;y++)for(let m=0;m<12;m++){const t=y+m/12;if(t<lo||t>hi)continue;tk(t,m%ev===0,m%ev===0?(m===0?y:MC(m)):'')}}
   else{const ev=sp>0.08?7:1;for(let y=Math.floor(lo);y<=hi;y++)for(let m=0;m<12;m++){const dm=new Date(y,m+1,0).getDate();for(let d=1;d<=dm;d++){const t=y+(m+(d-1)/dm)/12;if(t<lo||t>hi)continue;const lab=d===1||(d-1)%ev===0;tk(t,lab,!lab?'':d>1?d:m===0?y:MC(m))}}}
   const cy_=Math.floor(cur),cm=Math.min(11,Math.floor((cur-cy_)*12)),cd=Math.floor(((cur-cy_)*12-cm)*new Date(cy_,cm+1,0).getDate())+1;
   const l2=sp>30?'':sp>0.15?MC(cm):cd+' '+MES[cm];
-  A.push(['C',AX,sy,9,'#9cc4ff',.2],['C',AX,sy,3.6,'#e4efff',1],['T',AX-11,l2?sy-1:sy+4.5,[[String(cy_),'#b9d6ff']],'axn','end',1]);
-  if(l2)A.push(['T',AX-11,sy+13,[[l2,'#b9d6ff']],'axns','end',1]);
+  A.push(['C',AX,sy,9,'#9cc4ff',.2],['C',AX,sy,3.6,'#e4efff',1],F?['T',AX-(l2?26:12),sy,[[String(cy_),'#b9d6ff']],'axn','middle',1]:['T',AX-11,l2?sy-1:sy+4.5,[[String(cy_),'#b9d6ff']],'axn','end',1]);
+  if(l2)A.push(F?['T',AX-12,sy,[[l2,'#b9d6ff']],'axns','middle',1]:['T',AX-11,sy+13,[[l2,'#b9d6ff']],'axns','end',1]);
   // comet heads: white core, halo in φ steps (2.5, 4, 6.5, 10.5, 17), a small 4-point flare, slow breathing
   const head=(x,c,k,big)=>C.push(['H',x,sy,c,(big?1.15:1)*(motion?1+0.08*Math.sin(TT*2*Math.PI/2.6+k*GA):1)]);
   const toS=t=>sy+(Y(t)-Y(cur));
@@ -408,13 +415,16 @@ function framePrims(g,cur,TT){
   // place labels: me first, then left to right; bump a label upward until it no longer overlaps
   const placedL=[],LH=18;
   labs.sort((a,b)=>b.pri-a.pri||a.x-b.x);
-  for(const l of labs){const w=Math.max(...l.names.map((m,i)=>m.n.length*7.4+(i<l.names.length-1?16:0)))+8,h=l.names.length*LH,hx=l.x;
+  for(const l of labs){const tw=Math.max(...l.names.map((m,i)=>m.n.length*7.4+(i<l.names.length-1?16:0)))+8,th=l.names.length*LH,hx=l.x;
+    // turned picture: the words still read left to right, so a label is long along time and thin across the columns
+    const w=F?th:tw,h=F?tw:th;
     l.x=Math.max(AXC+4+w/2,Math.min(W-6-w/2,l.x));
     let bot=sy-12;const hit=()=>placedL.some(r=>l.x-w/2<r.x2&&l.x+w/2>r.x1&&bot-h<r.y2&&bot>r.y1);
-    let k=0;while(hit()&&k++<12){const r=placedL.filter(r=>l.x-w/2<r.x2&&l.x+w/2>r.x1&&bot-h<r.y2&&bot>r.y1);bot=Math.min(...r.map(r=>r.y1))-2}
+    let k=0;while(hit()&&k++<12){const r=placedL.filter(r=>l.x-w/2<r.x2&&l.x+w/2>r.x1&&bot-h<r.y2&&bot>r.y1);bot=Math.min(...r.map(r=>r.y1))-(F?8:2)}
     placedL.push({x1:l.x-w/2,x2:l.x+w/2,y1:bot-h,y2:bot});
     if(bot<sy-16||Math.abs(l.x-hx)>2)O.push(['L',l.x,bot+2,hx,sy-12,l.names.at(-1).c,1,.35]);
-    l.names.forEach((m,i)=>O.push(['T',l.x,bot-5-(l.names.length-1-i)*LH,[[m.n,m.c],...(i<l.names.length-1?[[' &','#9fb4e6']]:[])],'n17','middle',1]))}
+    l.names.forEach((m,i)=>{const tx=[[m.n,m.c],...(i<l.names.length-1?[[' &','#9fb4e6']]:[])];
+      O.push(F?['T',l.x+5+(i-(l.names.length-1)/2)*LH,bot-3,tx,'n17','start',1]:['T',l.x,bot-5-(l.names.length-1-i)*LH,tx,'n17','middle',1])})}
   // stars: the head detaches and drifts up along an arc (control point at the golden section), leaving sparkles, then stays put
   people.forEach((o,ki)=>{const S=o.star;if(!S||cur<S.q.b)return;
     if(o.ps.some(q=>q.a>S.q.b&&cur>=q.a))return;
@@ -426,16 +436,16 @@ function framePrims(g,cur,TT){
     const fl=cur-(S.q.b+D),FL=.5*g.ZK;if(fl>=0&&fl<FL){const f=fl/FL;O.push(['C',x,y,17+22*f,c,.4*(1-f)])}
     const tw=motion?1+0.14*Math.sin(TT*1.7+ki*GA):1,r=(4+5*e)*tw;
     O.push(['C',x,y,10.5+6.5*e,c,.12+.1*e],['C',x,y,4+2.5*e,'#fff',.35],['K',x,y,r,'#fff',1]);
-    if(showName(o.p))O.push(['T',x+r+9,y+5,[[o.p.name,'#e8efff']],'n16','start',.3+.7*e])});
+    if(showName(o.p))O.push(F?['T',x+5,y-r-9,[[o.p.name,'#e8efff']],'n16','start',.3+.7*e]:['T',x+r+9,y+5,[[o.p.name,'#e8efff']],'n16','start',.3+.7*e])});
   return {axis:A,clip:C,over:O,n};
 }
 const f1=v=>+v.toFixed(1),f2=v=>+v.toFixed(2),TCLS={n17:'nm n17',n16:'nm n16',axl:'axl',axn:'axn',axns:'axn s'};
-function primsSVG(P){let s='';for(const p of P){switch(p[0]){
+function primsSVG(P){let s='';const F=geo&&geo.flat;for(const p of P){switch(p[0]){
   case 'C':s+=`<circle cx="${f1(p[1])}" cy="${f1(p[2])}" r="${f2(p[3])}" fill="${esc(p[4])}"${p[5]<1?` opacity="${f2(p[5])}"`:''}/>`;break;
   case 'L':s+=`<line x1="${f1(p[1])}" y1="${f1(p[2])}" x2="${f1(p[3])}" y2="${f1(p[4])}" stroke="${esc(p[5])}" stroke-width="${f2(p[6])}"${p[7]<1?` stroke-opacity="${f2(p[7])}"`:''}${p[8]?' stroke-linecap="round"':''}/>`;break;
   case 'H':{const c=esc(p[3]);s+=`<g transform="translate(${f1(p[1])},${f1(p[2])}) scale(${p[4].toFixed(3)})"><circle r="17" fill="${c}" opacity=".09"/><circle r="10.5" fill="${c}" opacity=".2"/><circle r="6.5" fill="${c}" opacity=".38"/><path d="${spark(10.5)}" fill="#fff" opacity=".5"/><circle r="4" fill="#fff" opacity=".55"/><circle r="2.5" fill="#fff"/></g>`;break}
   case 'K':s+=`<path transform="translate(${f1(p[1])},${f1(p[2])})" d="${spark(f2(p[3]))}" fill="${esc(p[4])}"${p[5]<1?` opacity="${f2(p[5])}"`:''}/>`;break;
-  case 'T':s+=`<text x="${f1(p[1])}" y="${f1(p[2])}" class="${TCLS[p[4]]}" text-anchor="${p[5]}"${p[6]<1?` opacity="${f2(p[6])}"`:''}>${p[3].map(([t,c])=>`<tspan fill="${esc(c)}">${esc(t)}</tspan>`).join('')}</text>`;break}}
+  case 'T':s+=`<text x="${f1(p[1])}" y="${f1(p[2])}" class="${TCLS[p[4]]}" text-anchor="${p[5]}"${F?` transform="rotate(-90 ${f1(p[1])} ${f1(p[2])})"`:''}${p[6]<1?` opacity="${f2(p[6])}"`:''}>${p[3].map(([t,c])=>`<tspan fill="${esc(c)}">${esc(t)}</tspan>`).join('')}</text>`;break}}
   return s}
 const TF={n17:['600 17px "Cormorant Garamond",Georgia,serif',3.5],n16:['600 16px "Cormorant Garamond",Georgia,serif',3.5],axl:['600 12px Manrope,system-ui,sans-serif',0],axn:['700 13px Manrope,system-ui,sans-serif',3],axns:['600 11.5px Manrope,system-ui,sans-serif',3]};
 let SPK=null;
@@ -485,12 +495,12 @@ const layers=[[260,1/(PHI**3),.3,.75,.5],[120,1/(PHI**2),.5,1.15,.72],[42,IPHI,.
   return{x:(.5+k*R2a)%1,y:(.5+k*R2b)%1,r:r0+(r1-r0)*((k*IPHI)%1)**2,a:a*(.35+.65*((k*(1-IPHI))%1)),ph:k*GA,sp:.5+((k*R2a)%1)*1.6}})}));
 function sizeSky(){DPR=Math.min(2,devicePixelRatio||1);const w=sky.clientWidth,h=sky.clientHeight;if(w===SW&&h===SH&&sky.width===Math.round(w*DPR))return;SW=w;SH=h;sky.width=Math.round(w*DPR);sky.height=Math.round(h*DPR)}
 // the sky on any canvas: gradient, stars shifted by the camera (cam px), meteors (their state lives in M)
-function paintSky(c,W,H,cam,now,M){
+function paintSky(c,W,H,cam,now,M,flat){
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#040b26');g.addColorStop(.42,'#0d2462');g.addColorStop(.8,'#1c4196');g.addColorStop(1,'#2d5cba');c.fillStyle=g;c.fillRect(0,0,W,H);
   const rg=c.createRadialGradient(W*.78,H*1.08,0,W*.78,H*1.08,H*.8);rg.addColorStop(0,'rgba(160,200,255,.3)');rg.addColorStop(1,'rgba(160,200,255,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
   const tm=now/1000;c.fillStyle='#eaf2ff';
-  for(const L of layers)for(const p of L.st){const y=((p.y*H+cam*L.f)%H+H)%H,x=p.x*W,tw=motion?.7+.3*Math.sin(tm*p.sp+p.ph):1;
+  for(const L of layers)for(const p of L.st){const y=flat?p.y*H:((p.y*H+cam*L.f)%H+H)%H,x=flat?((p.x*W-cam*L.f)%W+W)%W:p.x*W,tw=motion?.7+.3*Math.sin(tm*p.sp+p.ph):1;
     c.globalAlpha=p.a*tw;c.beginPath();c.arc(x,y,p.r,0,6.2832);c.fill();
     if(p.r>1.4){c.globalAlpha=p.a*tw*.35;c.fillRect(x-p.r*4,y-.35,p.r*8,.7);c.fillRect(x-.35,y-p.r*4,.7,p.r*8)}}
   c.globalAlpha=1;
@@ -511,8 +521,8 @@ function paintDust(c,g,tiles,cur,tm){const sy=g.H*SY,yc=g.Y(cur),TP=g.TPX,f0=tm*
 function drawSky(now){
   if(!SW)sizeSky();if(!SW||!SH)return;
   if(geo){if(lastCurSky!=null)camPix+=(cur-lastCurSky)*geo.ppy;lastCurSky=cur}
-  sx.setTransform(DPR,0,0,DPR,0,0);paintSky(sx,SW,SH,camPix,now,SKM);
-  if(geo&&geo.tiles)paintDust(sx,geo,geo.tiles,cur,now/1000)}
+  const F=geo&&geo.flat;sx.setTransform(DPR,0,0,DPR,0,0);paintSky(sx,SW,SH,camPix,now,SKM,F);
+  if(geo&&geo.tiles){if(F){sx.translate(SW,0);sx.rotate(Math.PI/2)}paintDust(sx,geo,geo.tiles,cur,now/1000)}}
 // ===== export: the same scene painted on a canvas. PDF = the whole line in one picture; video = playback recorded live =====
 const FMT={phone:{w:360,h:640,vs:3,ps:4,name:'cellulare'},pc:{w:1280,h:720,vs:1.5,ps:2,name:'computer'}};
 // soft vignette and haze at the bottom, as the #haze layer does on screen
@@ -801,10 +811,10 @@ function frame(now){requestAnimationFrame(frame);if(exporting)return;
   if(motion||d)drawSky(now);
   if(geo)prefetch()}
 // drag & wheel scrub
-let moved=false,dragY=null;
+let moved=false,dragY=null,dragX=0;
 const stage=$('stage');
-stage.addEventListener('pointerdown',e=>{dragY=e.clientY;moved=false;stage.classList.add('drag')});
-addEventListener('pointermove',e=>{if(dragY==null||!geo)return;const dy=e.clientY-dragY;if(Math.abs(dy)>3)moved=true;dragY=e.clientY;stop();cur+=dy/geo.ppy;dirty=true});
+stage.addEventListener('pointerdown',e=>{dragY=e.clientY;dragX=e.clientX;moved=false;stage.classList.add('drag')});
+addEventListener('pointermove',e=>{if(dragY==null||!geo)return;const dy=geo.flat?dragX-e.clientX:e.clientY-dragY;if(Math.abs(dy)>3)moved=true;dragY=e.clientY;dragX=e.clientX;stop();cur+=dy/geo.ppy;dirty=true});
 addEventListener('pointerup',()=>{dragY=null;stage.classList.remove('drag')});
 stage.addEventListener('wheel',e=>{if(!geo)return;e.preventDefault();if(e.ctrlKey||e.metaKey){zoom(span*Math.exp(e.deltaY*0.003));return}stop();cur-=e.deltaY/geo.ppy*.5;dirty=true},{passive:false});
 // zoom
@@ -961,7 +971,7 @@ $('imp').onclick=()=>{try{let tx=$('json').value;const i0=tx.indexOf('{'),i1=tx.
   o.bonds=(Array.isArray(o.bonds)?o.bonds:[]).map((b,i)=>({id:String(b.id||'k'+i),members:(Array.isArray(b.members)?b.members:[]).map(String).filter(id=>seen.has(id)),periods:(Array.isArray(b.periods)?b.periods:[]).map(q=>({from:parseYM(String(q.from||''))||'',to:parseYM(String(q.to||''))||''})).filter(q=>q.from)})).filter(b=>b.members.length>=2&&b.periods.length);
   o.me.parents=rawPar.filter(id=>seen.has(id));
   change(()=>{st=o;sel='me'});cur=startT();draw();dlg.close()}catch(e){$('dmsg').textContent='Testo non valido.'}};
-const ro=new ResizeObserver(()=>{sizeSky();layout()});ro.observe($('svg'));
+const ro=new ResizeObserver(()=>{sizeSky();layout()});ro.observe($('stage'));
 requestAnimationFrame(frame);
 layout();
 setTimeout(()=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('play').click();else{cur=NOW;draw()}},600);
