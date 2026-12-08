@@ -225,7 +225,8 @@ function presence(ps,t,ramp){let w=0;for(const q of ps){const b=q.b??Infinity;if
 // ===== scene: every shape of a W×H picture at zoom sp, without touching the page. The screen and the exports share it. =====
 // flat (a number, or nothing) = the picture will be shown turned a quarter: time runs left to right and the ruler sits on top.
 // Its value is the room to leave free after the last column (the controls on screen, a small margin in an export)
-function makeScene(W,H,sp,flat){
+function makeScene(W,H,sp,flat,syPx){
+  const sy0=syPx||H*SY; // where the year line sits: the golden section of the height, or a fixed strip of sky on a long page
   const b0=born();
   const people=st.people.map(p=>({p,ps:periodsOf(p)})).filter(o=>o.ps.length);
   // "from = my birth" means: already there when I was born, so the thread comes from further back
@@ -303,7 +304,7 @@ function makeScene(W,H,sp,flat){
   // ===== tiles: the timeline is cut into horizontal strips TPX px tall (a multiple of 20, so seams fall on whole
   // device pixels). A strip is a list of strokes [path, colour, width, opacity]; paths run 12 px past the strip and
   // the strip's clip hides their caps, so neighbours meet without seams.
-  const TPX=Math.max(160,Math.round(H*(1-SY)/40)*20),stp=1.5/ppy,mt=12/ppy,kMax=Math.max(0,Math.floor((Y(t0)-1e-6)/TPX));
+  const TPX=Math.max(160,Math.min(1200,Math.round((H-sy0)/40)*20)),stp=1.5/ppy,mt=12/ppy,kMax=Math.max(0,Math.floor((Y(t0)-1e-6)/TPX));
   // a thread is 4 strokes: wide faint glow, mid glow, core, white heart
   const thread=(d,c,w,out)=>{if(d)out.push([d,c,w*4,.12],[d,c,w*1.8,.35],[d,c,w,1],[d,'#fff',w*.35,.55])};
   const tileData=k=>{
@@ -343,12 +344,12 @@ function makeScene(W,H,sp,flat){
       for(const m of b.m){if(m===o)continue;const w2=bondW(m,t);if(w2.w>.6&&w2.b===b&&Math.cos(ph(t)+w2.phi)>dz)return false}return true});
     return {oy,groups,front,dust:D}};
   // fixed spot in the sky for everyone who has gone out
-  const skyH=H*SY-90;let k=0;
+  const skyH=sy0-90;let k=0;
   for(const o of people){const q=o.ps.find(q=>q.sp);if(!q)continue;
     const nr=flat?2:3,row=k%nr,col=Math.floor(k/nr);k++;
     // turned picture: the sky is the narrow strip ahead of the heads, so the stars keep to its far edge, well clear of the living
-    o.star={q,x:Math.max(AX+34,Math.min(W-(flat?flat+14:110),o.lane+(col%2?24:-24))),y:flat?18+row*Math.max(26,H*SY*.3)+((col*37)%10):95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
-  return {W,H,sp,Y,ppy,t0,t1,people,xAt,meXAt,b0,meX,RA,bondW,FO,FI,ZK,AX,TPX,kMax,tileData};
+    o.star={q,x:Math.max(AX+34,Math.min(W-(flat?flat+14:110),o.lane+(col%2?24:-24))),y:flat?18+row*Math.max(26,sy0*.3)+((col*37)%10):95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
+  return {W,H,sp,sy:sy0,Y,ppy,t0,t1,people,xAt,meXAt,b0,meX,RA,bondW,FO,FI,ZK,AX,TPX,kMax,tileData};
 }
 // ===== screen: the scene at the page's size; each strip becomes its own small <svg> inside one GPU layer =====
 const NS='http://www.w3.org/2000/svg';
@@ -364,8 +365,8 @@ function layout(){
     tl.appendChild(el);return {el,dust:T.dust}};
   svg.innerHTML=`<defs><clipPath id="axc"><rect x="${AX+6}" y="-20" width="${W}" height="${H+40}"/></clipPath></defs><g id="axg"></g><g id="dyn"></g>`;
   if(flat){svg.style.cssText=`inset:auto;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;transform:translate(${PW}px,0) rotate(90deg)`;
-    thw.style.cssText=`left:0;top:0;right:auto;bottom:auto;width:${W-AX-6}px;height:${H-H*SY}px;transform-origin:0 0;transform:translate(${PW-H*SY}px,${AX+6}px) rotate(90deg)`}
-  else{svg.style.cssText='';thw.style.cssText=`top:${H*SY}px;left:${AX+6}px`}
+    thw.style.cssText=`left:0;top:0;right:auto;bottom:auto;width:${W-AX-6}px;height:${H-g.sy}px;transform-origin:0 0;transform:translate(${PW-g.sy}px,${AX+6}px) rotate(90deg)`}
+  else{svg.style.cssText='';thw.style.cssText=`top:${g.sy}px;left:${AX+6}px`}
   tl.style.left=-(AX+6)+'px';
   geo=g;sizeSky();M.build();dirUI();
   dirty=true;draw();
@@ -375,7 +376,7 @@ function layout(){
 // ['K',x,y,r,fill,op] 4-point spark · ['T',x,y,[[text,colour]…],style,anchor,op] text
 const myLab=()=>nmode==='all'?(st.me.hide?null:st.me.name):nmode==='me'?'io':null;
 function framePrims(g,cur,TT){
-  const {W,H,Y,ppy,people,xAt,meXAt,b0,t0,t1,AX,sp}=g,F=g.flat,sy=H*SY,AXC=AX+6,MC=m=>MES[m][0].toUpperCase()+MES[m].slice(1);
+  const {W,H,Y,ppy,people,xAt,meXAt,b0,t0,t1,AX}=g,sp=g.tsp||g.sp,F=g.flat,sy=g.sy,AXC=AX+6,MC=m=>MES[m][0].toUpperCase()+MES[m].slice(1);
   const A=[],C=[],O=[];let n=0;
   // time lives only on the left ruler: labels against a thin line, "now" is a bright dot with its date
   A.push(['L',AX,0,AX,H,'#9cc4ff',1,.16]);
@@ -476,7 +477,7 @@ function draw(){
   if(wh!==lastWho){lastWho=wh;$('who').innerHTML=wh}
 }
 // tiles on screen are built at once (after a jump); the next ones ahead are built one per frame; far ones are dropped
-function tileSpan(){const {H,Y,TPX,kMax}=geo,yc=Y(cur);return [Math.max(0,Math.floor(yc/TPX)),Math.min(kMax,Math.floor((yc+H*(1-SY))/TPX))]}
+function tileSpan(){const {H,Y,TPX,kMax}=geo,yc=Y(cur);return [Math.max(0,Math.floor(yc/TPX)),Math.min(kMax,Math.floor((yc+H-geo.sy)/TPX))]}
 function ensureTiles(){const [a,b]=tileSpan();for(let k=a;k<=b;k++)if(!geo.tiles.has(k))geo.tiles.set(k,geo.buildTile(k))}
 function prefetch(){const [a,b]=tileSpan(),T=geo.tiles;
   for(const k of [a-1,b+1,a-2,b+2])if(k>=0&&k<=geo.kMax&&!T.has(k)){T.set(k,geo.buildTile(k));break}
@@ -499,14 +500,16 @@ const layers=[[260,1/(PHI**3),.3,.75,.5],[120,1/(PHI**2),.5,1.15,.72],[42,IPHI,.
   return{x:(.5+k*R2a)%1,y:(.5+k*R2b)%1,r:r0+(r1-r0)*((k*IPHI)%1)**2,a:a*(.35+.65*((k*(1-IPHI))%1)),ph:k*GA,sp:.5+((k*R2a)%1)*1.6}})}));
 function sizeSky(){DPR=Math.min(2,devicePixelRatio||1);const w=sky.clientWidth,h=sky.clientHeight;if(w===SW&&h===SH&&sky.width===Math.round(w*DPR))return;SW=w;SH=h;sky.width=Math.round(w*DPR);sky.height=Math.round(h*DPR)}
 // the sky on any canvas: gradient, stars shifted by the camera (cam px), meteors (their state lives in M)
-function paintSky(c,W,H,cam,now,M,flat){
+function paintSky(c,W,H,cam,now,M,flat,per){
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#040b26');g.addColorStop(.42,'#0d2462');g.addColorStop(.8,'#1c4196');g.addColorStop(1,'#2d5cba');c.fillStyle=g;c.fillRect(0,0,W,H);
-  const rg=c.createRadialGradient(W*.78,H*1.08,0,W*.78,H*1.08,H*.8);rg.addColorStop(0,'rgba(160,200,255,.3)');rg.addColorStop(1,'rgba(160,200,255,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
+  const RH=Math.min(H,W*2.5),rg=c.createRadialGradient(W*.78,H+RH*.08,0,W*.78,H+RH*.08,RH*.8);rg.addColorStop(0,'rgba(160,200,255,.3)');rg.addColorStop(1,'rgba(160,200,255,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
   const tm=now/1000;c.fillStyle='#eaf2ff';
-  for(const L of layers)for(const p of L.st){const y=flat?p.y*H:((p.y*H+cam*L.f)%H+H)%H,x=flat?((p.x*W-cam*L.f)%W+W)%W:p.x*W,tw=motion?.7+.3*Math.sin(tm*p.sp+p.ph):1;
-    c.globalAlpha=p.a*tw;c.beginPath();c.arc(x,y,p.r,0,6.2832);c.fill();
-    if(p.r>1.4){c.globalAlpha=p.a*tw*.35;c.fillRect(x-p.r*4,y-.35,p.r*8,.7);c.fillRect(x-.35,y-p.r*4,.7,p.r*8)}}
+  const PY=flat?H:per||H,PX=flat?per||W:W;
+  for(const L of layers)for(const p of L.st){const y0=flat?p.y*H:((p.y*PY+cam*L.f)%PY+PY)%PY,x0=flat?((p.x*PX-cam*L.f)%PX+PX)%PX:p.x*W,tw=motion?.7+.3*Math.sin(tm*p.sp+p.ph):1;
+    for(let x=x0,y=y0;x<W&&y<H;flat?x+=PX:y+=PY){
+      c.globalAlpha=p.a*tw;c.beginPath();c.arc(x,y,p.r,0,6.2832);c.fill();
+      if(p.r>1.4){c.globalAlpha=p.a*tw*.35;c.fillRect(x-p.r*4,y-.35,p.r*8,.7);c.fillRect(x-.35,y-p.r*4,.7,p.r*8)}}}
   c.globalAlpha=1;
   if(!motion)return;
   if(now>M.next){if(M.mets.length<2)M.mets.push({x:W*(.2+Math.random()),y:-30+Math.random()*H*.35,ang:(100+Math.random()*12)*Math.PI/180,v:H*(.8+Math.random()*.6),len:150+Math.random()*150,t0:now,life:1100+Math.random()*500});M.next=now+3000+Math.random()*5000}
@@ -517,7 +520,7 @@ function paintSky(c,W,H,cam,now,M,flat){
     const hg=c.createRadialGradient(hx,hy,0,hx,hy,10);hg.addColorStop(0,`rgba(255,255,255,${al})`);hg.addColorStop(.35,`rgba(190,220,255,${.45*al})`);hg.addColorStop(1,'rgba(160,200,255,0)');c.fillStyle=hg;c.beginPath();c.arc(hx,hy,10,0,6.2832);c.fill()}
 }
 // star dust from the tiles, below the year line; twinkles like the old CSS animation (4 s, 1 → .25 → 1)
-function paintDust(c,g,tiles,cur,tm){const sy=g.H*SY,yc=g.Y(cur),TP=g.TPX,f0=tm*Math.PI/2,H=g.H;
+function paintDust(c,g,tiles,cur,tm){const sy=g.sy,yc=g.Y(cur),TP=g.TPX,f0=tm*Math.PI/2,H=g.H;
   for(const [k,T] of tiles){const top=sy+k*TP-yc;if(top>H+4||top+TP<sy-4)continue;
     for(const p of T.dust){const y=sy+p.y-yc;if(y<sy||y>H+3||p.x<g.AX+6)continue;
       c.globalAlpha=p.a*(motion?.625+.375*Math.cos(f0+p.ph):1);c.fillStyle=p.c;c.beginPath();c.arc(p.x,y,p.r,0,6.2832);c.fill()}}
@@ -530,14 +533,14 @@ function drawSky(now){
 // ===== export: the same scene painted on a canvas. PDF = the whole line in one picture; video = playback recorded live =====
 const FMT={phone:{w:360,h:640,vs:3,ps:4,name:'cellulare'},pc:{w:1280,h:720,vs:1.5,ps:2,name:'computer'}};
 // soft vignette and haze at the bottom, as the #haze layer does on screen
-function paintHaze(c,W,H){c.globalAlpha=1;c.globalCompositeOperation='source-over';
+function paintHaze(c,W,H,hz){hz=hz||H;c.globalAlpha=1;c.globalCompositeOperation='source-over';
   c.save();c.translate(W*.5,H*.38);c.scale(1.2*W,.9*H);const rg=c.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(.58,'rgba(2,6,22,0)');rg.addColorStop(1,'rgba(2,6,22,.55)');c.fillStyle=rg;c.fillRect(-1,-1,2,2);c.restore();
-  const lg=c.createLinearGradient(0,0,0,H);lg.addColorStop(.4,'rgba(20,48,120,0)');lg.addColorStop(.62,'rgba(20,48,120,.2)');lg.addColorStop(1,'rgba(42,84,176,.5)');c.fillStyle=lg;c.fillRect(0,0,W,H)}
-function makeExporter(f,sp,s){
+  const lg=c.createLinearGradient(0,H-hz,0,H);lg.addColorStop(.4,'rgba(20,48,120,0)');lg.addColorStop(.62,'rgba(20,48,120,.2)');lg.addColorStop(1,'rgba(42,84,176,.5)');c.fillStyle=lg;c.fillRect(0,0,W,H)}
+function makeExporter(f,sp,s,syPx,tsp,per){
   // the export lies down or stands up like the view on screen: the page keeps its shape, the picture inside is turned
-  const F=!!(geo&&geo.flat),CW=f.w,CH=f.h,W=F?CH:CW,H=F?CW:CH,g=makeScene(W,H,sp,F?30:0),cv=document.createElement('canvas');g.flat=F;cv.width=Math.round(CW*s);cv.height=Math.round(CH*s);
+  const F=!!(geo&&geo.flat),CW=f.w,CH=f.h,W=F?CH:CW,H=F?CW:CH,g=makeScene(W,H,sp,F?30:0,syPx),cv=document.createElement('canvas');g.flat=F;g.tsp=tsp;cv.width=Math.round(CW*s);cv.height=Math.round(CH*s);
   const scn=()=>{c.setTransform(s,0,0,s,0,0);if(F){c.translate(CW,0);c.rotate(Math.PI/2)}}; // scene coordinates → page
-  const c=cv.getContext('2d',{alpha:false}),TP=g.TPX,TS=Math.round(TP*s),tiles=new Map(),sy=H*SY;
+  const c=cv.getContext('2d',{alpha:false}),TP=g.TPX,TS=Math.round(TP*s),tiles=new Map(),sy=g.sy;
   // a strip of threads is rasterised once on its own transparent canvas, then only moved
   const tile=k=>{let T=tiles.get(k);if(T)return T;const D=g.tileData(k),tc=document.createElement('canvas');tc.width=Math.round(W*s);tc.height=TS;
     const x=tc.getContext('2d');x.setTransform(s,0,0,s,0,0);x.lineCap='round';x.lineJoin='round';
@@ -550,14 +553,14 @@ function makeExporter(f,sp,s){
     const [a,b]=range(cur);for(let k=a;k<=b;k++)tile(k);for(const k of [...tiles.keys()])if(k<a-2||k>b+2)tiles.delete(k);
     c.setTransform(s,0,0,s,0,0);c.globalCompositeOperation='source-over';
     if(still)M.next=Infinity;
-    paintSky(c,CW,CH,(cur-g.t0)*g.ppy,tm*1000,M,F);scn();paintDust(c,g,tiles,cur,tm);
+    paintSky(c,CW,CH,(cur-g.t0)*g.ppy,tm*1000,M,F,per);scn();paintDust(c,g,tiles,cur,tm);
     // threads: added like light ('screen'), only right of the time axis and below the year line
     c.save();c.beginPath();c.rect(g.AX+6,sy,W,H);c.clip();if(F)c.setTransform(0,1,-1,0,cv.width,0);else c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='screen';c.globalAlpha=1;
     const base=Math.round((sy-g.Y(cur))*s);for(let k=a;k<=b;k++)c.drawImage(tiles.get(k).cv,0,base+k*TS);
     c.restore();scn();c.globalCompositeOperation='source-over';
     const P=framePrims(g,cur,tm);primsCanvas(c,P.axis,F);
     c.save();c.beginPath();c.rect(g.AX+6,-20,W,H+40);c.clip();primsCanvas(c,P.clip,F);c.restore();
-    primsCanvas(c,P.over,F);c.setTransform(s,0,0,s,0,0);paintHaze(c,CW,CH)};
+    primsCanvas(c,P.over,F);c.setTransform(s,0,0,s,0,0);paintHaze(c,CW,CH,per&&!F?per:0)};
   return {g,cv,paint}}
 const fontsReady=()=>Promise.all(['600 17px "Cormorant Garamond"','600 12px Manrope','700 13px Manrope'].map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>document.fonts.ready);
 // a one-page PDF around a JPEG, written by hand (no library): catalog, pages, page, image, drawing
@@ -585,7 +588,7 @@ const exd=$('exdlg');let exporting=false,exOut=null,exStop=null;
 const exFrom=$('exfrom'),exSp=$('exspd');
 const exInfo=()=>{const vid=$('extype').value==='video';$('exvid').hidden=!vid;if(!geo)return;
   const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+2.8;
-  $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:'Tutta la linea in una pagina, fino a oggi.'};
+  $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:"Tutta la vita in un'unica pagina lunga, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità."};
 const exReset=()=>{exOut=null;$('exsave').hidden=true;$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;$('exmsg').textContent='';$('expw').textContent=''};
 ['extype','exfmt','exspd'].forEach(id=>$(id).onchange=()=>{exReset();exInfo()});
 exFrom.oninput=()=>{exFrom.setCustomValidity(parseYM(exFrom.value)===null?'Scrivi un anno, per esempio 1995':'');exInfo()};
@@ -600,10 +603,14 @@ const showPrev=cv=>{cv.className='prev';$('expw').textContent='';$('expw').appen
 $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('extype').value==='video';
   exReset();$('exgo').disabled=true;$('exmsg').textContent='Preparo…';exporting=true;await fontsReady();
   try{if(!vid){
-    // the whole timeline fits under the year line: the same framing as "Mostra tutto", sized for this page
-    const g0=makeScene(f.w,f.h,14),FX=geo.flat,TH=FX?f.w:f.h,sp=(g0.t1-g0.t0)*(TH-(FX?40:150))/(TH*(1-SY)-24),E=makeExporter(f,sp,f.ps);
+    // one long page with the whole life, at the scale you see on screen: as wide (or tall, lying down) as the chosen format,
+    // as long as the years need. Kept within what a PDF page and a canvas can hold (19000 px; 16 million pixels).
+    const g0=makeScene(f.w,f.h,14),FX=geo.flat,yrs=g0.t1-g0.t0,view=FX?f.w:f.h,side=FX?f.h:f.w,top=FX?150:Math.round(f.h*SY),pad=FX?40:150;
+    const ppy=Math.max((view-top-24)/yrs,Math.min(geo.ppy,(19000-top-24)/yrs)),long=Math.round(top+yrs*ppy+24);
+    const sc=Math.min(f.ps,32000/long,Math.sqrt(16e6/(side*long))),pg=FX?{w:long,h:side}:{w:side,h:long};
+    const E=makeExporter(pg,(long-pad)/ppy,sc,top,(view-pad)/ppy,view);
     E.paint(E.g.t1,0,true);showPrev(E.cv);
-    exOut={name:`linee-di-vita-${f.name}.pdf`,blob:await pdfFromCanvas(E.cv,Math.round(f.w*.75),Math.round(f.h*.75))};
+    exOut={name:`linee-di-vita-${f.name}.pdf`,blob:await pdfFromCanvas(E.cv,Math.round(pg.w*.75),Math.round(pg.h*.75))};
     $('exmsg').textContent='PDF pronto.';$('exsave').hidden=false;$('exgo').hidden=true;exporting=false;return}
     const types=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
     // with the music on, the video carries it too (when this browser can record sound)
