@@ -588,7 +588,7 @@ const exd=$('exdlg');let exporting=false,exOut=null,exStop=null;
 const exFrom=$('exfrom'),exSp=$('exspd');
 const exInfo=()=>{const vid=$('extype').value==='video';$('exvid').hidden=!vid;if(!geo)return;
   const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+2.8;
-  $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:"Tutta la vita in un'unica pagina lunga, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità."};
+  $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:"Tutta la vita in un'unica pagina lunga, dall'anno di partenza a oggi, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità."};
 const exReset=()=>{exOut=null;$('exsave').hidden=true;$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;$('exmsg').textContent='';$('expw').textContent=''};
 ['extype','exfmt','exspd'].forEach(id=>$(id).onchange=()=>{exReset();exInfo()});
 exFrom.oninput=()=>{exFrom.setCustomValidity(parseYM(exFrom.value)===null?'Scrivi un anno, per esempio 1995':'');exInfo()};
@@ -605,7 +605,8 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
   try{if(!vid){
     // one long page with the whole life, at the scale you see on screen: as wide (or tall, lying down) as the chosen format,
     // as long as the years need. Kept within what a PDF page and a canvas can hold (19000 px; 16 million pixels).
-    const g0=makeScene(f.w,f.h,14),FX=geo.flat,yrs=g0.t1-g0.t0,view=FX?f.w:f.h,side=FX?f.h:f.w,top=FX?150:Math.round(f.h*SY),pad=FX?40:150;
+    // It begins at your starting year ("Parti dal"), like the animation: threads that come from further back enter from the edge.
+    const g0=makeScene(f.w,f.h,14),FX=geo.flat,yrs=g0.t1-Math.max(g0.t0,Math.min(g0.t1-1,ym(start)??g0.t0)),view=FX?f.w:f.h,side=FX?f.h:f.w,top=FX?150:Math.round(f.h*SY),pad=FX?40:150;
     const ppy=Math.max((view-top-24)/yrs,Math.min(geo.ppy,(19000-top-24)/yrs)),long=Math.round(top+yrs*ppy+24);
     const sc=Math.min(f.ps,32000/long,Math.sqrt(16e6/(side*long))),pg=FX?{w:long,h:side}:{w:side,h:long};
     const E=makeExporter(pg,(long-pad)/ppy,sc,top,(view-pad)/ppy,view);
