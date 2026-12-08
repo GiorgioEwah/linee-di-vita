@@ -13,7 +13,7 @@
    PICTURE: painted sky with parallax stars and meteors; threads glow like comets and fade into the haze of the past.
    COLOUR and TYPE: blue night #06102e→#2d5cba, luminous threads, ice-blue accent; Cormorant Garamond for names, Manrope for the UI.
    LAYOUT: proportions on the golden ratio (playhead at 1/φ² of the height); glass bars; editor in a side drawer. */
-:root{color-scheme:dark;--bg:#06102e;--ink:#eef3ff;--mute:#8ea3d6;--line:rgba(160,190,255,.17);--card:#0c1a46;--blue:#9cc4ff;--glass:rgba(10,22,64,.5)}
+:root{color-scheme:dark;--bg:#020617;--ink:#eef3ff;--mute:#8ea3d6;--line:rgba(160,190,255,.17);--card:#081233;--blue:#9cc4ff;--glass:rgba(6,14,44,.55)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 #thw{position:absolute;left:0;right:0;bottom:0;top:38.2%;overflow:hidden;mix-blend-mode:screen}
 #tl{position:absolute;left:0;top:0;width:100%;will-change:transform}
 #tl>svg{position:absolute;left:0}
-#haze{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 38%,transparent 58%,rgba(2,6,22,.55) 100%),linear-gradient(to bottom,transparent 40%,rgba(20,48,120,.2) 62%,rgba(42,84,176,.5) 100%)}
+#haze{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 38%,transparent 58%,rgba(2,6,22,.55) 100%),linear-gradient(to bottom,transparent 40%,rgba(20,48,120,.07) 62%,rgba(24,52,120,.18) 100%)}
 #haze::after{content:"";position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .axl{font:600 12px/1 Manrope,system-ui,sans-serif;fill:#8ea3d6;letter-spacing:.02em}
 .axn{font:700 13px/1 Manrope,system-ui,sans-serif;fill:#b9d6ff;paint-order:stroke;stroke:#08143c;stroke-width:3px;stroke-linejoin:round}.axn.s{font-size:11.5px;font-weight:600}
@@ -135,7 +135,7 @@ dialog textarea{width:100%;height:min(320px,45vh);font:13px/1.4 ui-monospace,mon
   <div class="row"><label class="f">Cosa<select id="extype"><option value="video">Video</option><option value="pdf">PDF (tutta la linea)</option></select></label>
   <label class="f">Formato<select id="exfmt"><option value="phone">Cellulare (verticale)</option><option value="pc">Computer (orizzontale)</option></select></label></div>
   <div class="row" id="exvid"><label class="f">Velocità<select id="exspd"><option value="0.0833">1 mese al secondo</option><option value="0.1">1 anno ogni 10 secondi</option><option value="0.25">¼ di anno al secondo</option><option value="0.5">½ anno al secondo</option><option value="1">1 anno al secondo</option><option value="2">2 anni al secondo</option><option value="3">3 anni al secondo</option><option value="5">5 anni al secondo</option><option value="10">10 anni al secondo</option><option value="20">20 anni al secondo</option></select></label>
-  <label class="f">Dal (vuoto = dall'inizio)<input id="exfrom" inputmode="numeric" autocomplete="off" placeholder="inizio"></label></div>
+  <label class="f">Dal (vuoto = dall'inizio)<input id="exfrom" inputmode="numeric" autocomplete="off" placeholder="inizio"></label><label class="f" style="grid-auto-flow:column;justify-content:start;align-items:center;gap:8px;min-height:44px;color:var(--ink)"><input type="checkbox" id="exmus" checked style="width:18px;height:18px">Con la musica</label></div>
   <p class="note" id="exinfo"></p>
   <div id="expw"></div>
   <div class="acts"><button class="pri" id="exgo">Crea</button><button id="exstop" hidden>Ferma</button><button class="pri" id="exsave" hidden>Salva</button><button id="exclose">Chiudi</button></div>
@@ -294,6 +294,34 @@ function makeScene(W,H,sp,flat,syPx){
       if(bw.w>0){const an=bw.b.m[0],c=an.lane+wob(t,an.lane*.013),tg=c+bw.b.RA*Math.sin(ph(t)+bw.phi);x=x+(tg-x)*bw.w}}
     return x};
   const xAt=(o,t)=>flight(o,t,xRaw(o,t));
+  // ===== arrivals drawn by hand: where someone enters, the thread leaves its straight way for about a second and draws a figure,
+  // then goes to its place; the figure stays in the thread like a knot. A heart when someone becomes a partner, a spiral for a
+  // child, loops for family and friends, a small curl for acquaintances, a loop the other way for whoever comes back.
+  // The closer the person, the larger the figure. A figure is an offset [dx,dy] in pixels added to the ordinary line.
+  const FT=1.1*ZK,FW={partner:1,figlio:1,famiglia:.8,amico:.65,collega:.4,altro:.4},FKs=Math.max(.7,Math.min(1,gap/34));
+  const hs=v=>{let h=7;for(const c of String(v))h=(h*31+c.charCodeAt(0))|0;return h>>>0};
+  for(const o of people){o.figs=[];const h=hs(o.p.id);
+    o.ps.forEach((q,i)=>{const end=q.b??t1,pv=o.ps[i-1];let a=q.a,kind;
+      if(i===0){if(q.pre)return;kind=q.k==='partner'?'heart':q.k==='figlio'?'spiral':q.k==='famiglia'?'loop':q.k==='amico'?['loop','eight','double'][h%3]:'curl'}
+      else if(q.jp){if(q.k!=='partner'||pv.k==='partner')return;kind='heart'}
+      else{a=q.a+Math.min(FI,(end-q.a)/3);kind=q.k==='partner'?'heart':'loop'}
+      if(kind==='heart')a=Math.max(a,q.a+.85*ZK); // the heart is drawn once the two threads have met, around the rope
+      const T=Math.min(FT,(end-a)*.45);if(T<FT*.5)return;
+      const w=FW[q.k]??.4;o.figs.push({o,a,T,kind,r:(kind==='heart'?16:(7+10*w)*FKs)*(T/FT),side:o.dir*(i&&!q.jp?-1:1)})})}
+  const figOff=(f,u)=>{const r=f.r,sd=f.side,trav=f.T*ppy,TAU=2*Math.PI;
+    if(f.kind==='heart'){ // drawn standing still from its lower tip, upright on the screen; then the thread leaves from the tip and goes on
+      const c=.74,dx0=(f.x0??(f.x0=xAt(f.o,f.a)))-xAt(f.o,f.a+f.T*u); // it stands where it began, also sideways
+      if(u>=c){const k=1-sm((u-c)/(1-c));return [dx0*k,u*trav*k]}
+      const th=Math.PI+TAU*sm(u/c),k=r/16,hx=sd*k*16*Math.sin(th)**3,up=k*(13*Math.cos(th)-5*Math.cos(2*th)-2*Math.cos(3*th)-Math.cos(4*th)+17);
+      return flat?[dx0-up,u*trav-hx]:[dx0+hx,u*trav-up]}
+    const e=sm(u);
+    if(f.kind==='eight'){const th=TAU*e;return [sd*r*Math.sin(th),-.55*r*Math.sin(2*th)]}
+    if(f.kind==='spiral'){const th=2*TAU*e,ro=r*Math.sin(Math.PI*e);return [sd*ro*Math.sin(th),ro*Math.cos(th)-ro]}
+    const th=(f.kind==='double'?2:1)*TAU*e;return [sd*r*(1-Math.cos(th)),-r*Math.sin(th)]};
+  // the figure's points in scene space, worked out once: [x, y, u]
+  const figPts=(f,o)=>{if(f.pts)return f.pts;const n=f.kind==='heart'?80:f.kind==='double'||f.kind==='spiral'?64:44,P=[];
+    for(let i=0;i<=n;i++){const u=i/n,t=f.a+f.T*u,[dx,dy]=figOff(f,u);P.push([xAt(o,t)+dx,Y(t)+dy,u])}return f.pts=P};
+  const inFig=(o,t)=>{for(const f of o.figs)if(t>f.a&&t<f.a+f.T)return true;return false};
   const parents=people.filter(o=>PAR.has(o.p.id));
   const meBase=t=>ropeC(t)+RA(t)*Math.sin(ph(t))*ropeW(t);
   // I sprout from the point where my parents are when I'm born (their bond, if they braid), and that point stays put:
@@ -327,7 +355,9 @@ function makeScene(W,H,sp,flat,syPx){
     const groups=[];
     for(const o of people){const p=o.p,c=p.color||'#888',strokes=[];
       o.ps.forEach((q,i)=>{const nx=o.ps[i+1];
-        thread(path(t=>xAt(o,t),q.a,q.b??t1),c,2.4,strokes);// a "spento" line just ends; the head rises to the sky
+        // the stretch where a figure is drawn is left out here: it is painted live, on top (see framePrims)
+        let sa=q.a;const se=q.b??t1,X=t=>xAt(o,t);for(const f of o.figs)if(f.a>=sa-1e-6&&f.a<se){thread(path(X,sa,f.a),c,2.4,strokes);sa=f.a+f.T}
+        thread(path(X,sa,se),c,2.4,strokes);// a "spento" line just ends; the head rises to the sky
         if(!q.sp&&q.b!=null&&!q.jn)dust(o,q.b,nx?nx.a:Math.min(t1,q.b+4*ZK),c,!nx)});
       const ha=Math.max(o.ps[0].a,A0),hb=Math.min(o.ps.at(-1).b??t1,A1);
       if(strokes.length||ha<hb)groups.push({id:p.id,strokes,hit:ha<hb?[o.lane,Y(ha)-oy,Y(hb)-oy,Math.max(18,gap*.5)]:null})}
@@ -336,7 +366,7 @@ function makeScene(W,H,sp,flat,syPx){
     const front=[];
     const fpath=(o,q,test)=>{const a=Math.max(q.a,A0),b=Math.min(q.b??t1,A1);if(a>=b)return;let d='',on=false;
       const n=Math.max(1,Math.ceil((b-a)/stp));
-      for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;if(test(t)){d+=(on?'L':'M')+xAt(o,t).toFixed(1)+','+yl(t);on=true}else on=false}
+      for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;if(!inFig(o,t)&&test(t)){d+=(on?'L':'M')+xAt(o,t).toFixed(1)+','+yl(t);on=true}else on=false}
       if(d)front.push([d,o.p.color,2.8,1],[d,'#fff',.9,.45])};
     for(const o of partners)for(const q of o.ps)fpath(o,q,t=>{const dz=Math.cos(ph(t)+o.phi);if(!(o.wb(t)>.6&&dz>Math.cos(ph(t))))return false;
       for(const o2 of partners)if(o2!==o&&o2.wb(t)>.6&&Math.cos(ph(t)+o2.phi)>dz)return false;return true});
@@ -349,7 +379,7 @@ function makeScene(W,H,sp,flat,syPx){
     const nr=flat?2:3,row=k%nr,col=Math.floor(k/nr);k++;
     // turned picture: the sky is the narrow strip ahead of the heads, so the stars keep to its far edge, well clear of the living
     o.star={q,x:Math.max(AX+34,Math.min(W-(flat?flat+14:110),o.lane+(col%2?24:-24))),y:flat?18+row*Math.max(26,sy0*.3)+((col*37)%10):95+row*Math.max(30,(skyH-25)/3)+((col*37)%20)}}
-  return {W,H,sp,sy:sy0,Y,ppy,t0,t1,people,xAt,meXAt,b0,meX,RA,bondW,FO,FI,ZK,AX,TPX,kMax,tileData};
+  return {W,H,sp,sy:sy0,Y,ppy,t0,t1,people,xAt,meXAt,b0,meX,RA,bondW,FO,FI,ZK,AX,TPX,kMax,tileData,figOff,figPts};
 }
 // ===== screen: the scene at the page's size; each strip becomes its own small <svg> inside one GPU layer =====
 const NS='http://www.w3.org/2000/svg';
@@ -373,7 +403,7 @@ function layout(){
 }
 // ===== one frame as a list of simple marks, drawn as SVG on screen and on a canvas in the exports:
 // ['C',x,y,r,fill,op] circle · ['L',x1,y1,x2,y2,stroke,width,op,round] line · ['H',x,y,colour,scale] comet head
-// ['K',x,y,r,fill,op] 4-point spark · ['T',x,y,[[text,colour]…],style,anchor,op] text
+// ['P',[x,y,x,y…],stroke,width,op] polyline · ['K',x,y,r,fill,op] 4-point spark · ['T',x,y,[[text,colour]…],style,anchor,op] text
 const myLab=()=>nmode==='all'?(st.me.hide?null:st.me.name):nmode==='me'?'io':null;
 function framePrims(g,cur,TT){
   const {W,H,Y,ppy,people,xAt,meXAt,b0,t0,t1,AX}=g,sp=g.tsp||g.sp,F=g.flat,sy=g.sy,AXC=AX+6,MC=m=>MES[m][0].toUpperCase()+MES[m].slice(1);
@@ -391,8 +421,14 @@ function framePrims(g,cur,TT){
   A.push(['C',AX,sy,9,'#9cc4ff',.2],['C',AX,sy,3.6,'#e4efff',1],F?['T',AX-(l2?26:12),sy,[[String(cy_),'#b9d6ff']],'axn','middle',1]:['T',AX-11,l2?sy-1:sy+4.5,[[String(cy_),'#b9d6ff']],'axn','end',1]);
   if(l2)A.push(F?['T',AX-12,sy,[[l2,'#b9d6ff']],'axns','middle',1]:['T',AX-11,sy+13,[[l2,'#b9d6ff']],'axns','end',1]);
   // comet heads: a white dot with a soft halo in φ steps (2.5, 4, 6.5, 10.5, 17), slow breathing
-  const head=(x,c,k,big)=>C.push(['H',x,sy,c,(big?1.15:1)*(motion?1+0.08*Math.sin(TT*2*Math.PI/2.6+k*GA):1)]);
+  const head=(x,c,k,big,y=sy)=>C.push(['H',x,y,c,(big?1.15:1)*(motion?1+0.08*Math.sin(TT*2*Math.PI/2.6+k*GA):1)]);
   const toS=t=>sy+(Y(t)-Y(cur));
+  // the figures of the arrivals: whole once drawn, up to this instant while the head is drawing them
+  const figAt=o=>{for(const f of o.figs)if(cur>f.a&&cur<f.a+f.T)return f;return null};
+  for(const o of people)for(const f of o.figs){if(cur<=f.a)continue;const oy=sy-Y(cur),pts=g.figPts(f,o);if(pts[0][1]+oy>H+90)continue;
+    const u1=Math.min(1,(cur-f.a)/f.T),a=[];for(const p of pts){if(p[2]>u1)break;a.push(p[0],p[1]+oy)}
+    if(u1<1){const d=g.figOff(f,u1);a.push(xAt(o,cur)+d[0],sy+d[1])}
+    if(a.length>=4){const c=o.p.color;C.push(['P',a,c,9.6,.12],['P',a,c,4.3,.35],['P',a,c,2.4,1],['P',a,'#fff',.84,.55])}}
   // comet streak behind a head that is flying out or back in
   const streak=(o,a,b,c)=>{if(b-a<1e-4)return;const N=12,pts=[];for(let i=0;i<=N;i++){const t=a+(b-a)*i/N;pts.push([xAt(o,t),toS(t)])}
     for(let i=0;i<N;i++){const k=(i+1)/N,[x1,y1]=pts[i],[x2,y2]=pts[i+1];C.push(['L',x1,y1,x2,y2,c,1+7*k,.32*k,1],['L',x1,y1,x2,y2,'#fff',.4+2.2*k,.85*k,1])}};
@@ -401,10 +437,10 @@ function framePrims(g,cur,TT){
     if(i>0&&!q.jp){const r=Math.min(g.FI,((q.b??t1)-q.a)/3);if(cur>q.a&&cur<q.a+r)streak(o,Math.max(q.a,cur-r*.6),cur,c)}})});
   // birth: a soft flash where your thread appears
   const BF=.5*g.ZK;if(cur>=b0&&cur<b0+BF){const f=(cur-b0)/BF;C.push(['C',meXAt(b0),toS(b0),6+28*f,'#fff',.5*(1-f)])}
-  const heads=[];for(const o of people){if(presence(o.ps,cur,.0001)>0){n++;heads.push({x:xAt(o,cur),c:o.p.color,p:o.p,o})}}
+  const heads=[];for(const o of people){if(presence(o.ps,cur,.0001)>0){n++;const f=figAt(o),d=f?g.figOff(f,(cur-f.a)/f.T):[0,0];heads.push({x:xAt(o,cur)+d[0],y:sy+d[1],fig:!!f,c:o.p.color,p:o.p,o})}}
   const meIn=cur>=b0,mx=meXAt(cur);
   // couple label: me & partner merged when braided
-  const group=heads.filter(h=>h.o.isP&&h.o.wb(cur)>.5&&Math.abs(h.x-mx)<g.RA(cur)*2+6);
+  const group=heads.filter(h=>!h.fig&&h.o.isP&&h.o.wb(cur)>.5&&Math.abs(h.x-mx)<g.RA(cur)*2+6);
   const labs=[];const stack=(hx,names,pri)=>{if(names.length&&hx>AXC+4&&hx<W)labs.push({x:hx,names,pri:pri||0})};
   const rest=heads.filter(h=>!group.includes(h)),gm=new Map(),solo=[];
   for(const h of rest){const bw=h.o.bs.length?g.bondW(h.o,cur):{w:0};if(bw.w>.6){if(!gm.has(bw.b))gm.set(bw.b,[]);gm.get(bw.b).push(h)}else solo.push(h)}
@@ -412,7 +448,7 @@ function framePrims(g,cur,TT){
     hs.sort((x,y)=>b.m.indexOf(x.o)-b.m.indexOf(y.o));const hx=hs.reduce((a,h)=>a+h.x,0)/hs.length;
     head(hx,hs[0].c,people.indexOf(hs[0].o)+1,true);
     stack(hx,hs.filter(h=>showName(h.p)).map(h=>({n:h.p.name,c:h.c})))}
-  for(const h of solo){head(h.x,h.c,people.indexOf(h.o)+1);if(showName(h.p))stack(h.x,[{n:h.p.name,c:h.c}])}
+  for(const h of solo){head(h.x,h.c,people.indexOf(h.o)+1,false,h.y);if(showName(h.p))stack(h.x,[{n:h.p.name,c:h.c}])}
   if(meIn){const hx=(mx+group.reduce((a,h)=>a+h.x,0))/(group.length+1),ml=myLab();
     head(hx,group.length?group[0].c:MEC(),0,true);
     stack(hx,[...(ml?[{n:ml,c:MEC()}]:[]),...group.filter(h=>showName(h.p)).map(h=>({n:h.p.name,c:h.c}))],1)}
@@ -448,6 +484,7 @@ function primsSVG(P){let s='';const F=geo&&geo.flat;for(const p of P){switch(p[0
   case 'C':s+=`<circle cx="${f1(p[1])}" cy="${f1(p[2])}" r="${f2(p[3])}" fill="${esc(p[4])}"${p[5]<1?` opacity="${f2(p[5])}"`:''}/>`;break;
   case 'L':s+=`<line x1="${f1(p[1])}" y1="${f1(p[2])}" x2="${f1(p[3])}" y2="${f1(p[4])}" stroke="${esc(p[5])}" stroke-width="${f2(p[6])}"${p[7]<1?` stroke-opacity="${f2(p[7])}"`:''}${p[8]?' stroke-linecap="round"':''}/>`;break;
   case 'H':{const c=esc(p[3]);s+=`<g transform="translate(${f1(p[1])},${f1(p[2])}) scale(${p[4].toFixed(3)})"><circle r="17" fill="${c}" opacity=".09"/><circle r="10.5" fill="${c}" opacity=".2"/><circle r="6.5" fill="${c}" opacity=".38"/><circle r="4" fill="#fff" opacity=".55"/><circle r="2.5" fill="#fff"/></g>`;break}
+  case 'P':s+=`<polyline points="${p[1].map(f1).join(' ')}" fill="none" stroke="${esc(p[2])}" stroke-width="${f2(p[3])}"${p[4]<1?` stroke-opacity="${f2(p[4])}"`:''} stroke-linecap="round" stroke-linejoin="round"/>`;break;
   case 'K':s+=`<path transform="translate(${f1(p[1])},${f1(p[2])})" d="${spark(f2(p[3]))}" fill="${esc(p[4])}"${p[5]<1?` opacity="${f2(p[5])}"`:''}/>`;break;
   case 'T':s+=`<text x="${f1(p[1])}" y="${f1(p[2])}" class="${TCLS[p[4]]}" text-anchor="${p[5]}"${F?` transform="rotate(-90 ${f1(p[1])} ${f1(p[2])})"`:''}${p[6]<1?` opacity="${f2(p[6])}"`:''}>${p[3].map(([t,c])=>`<tspan fill="${esc(c)}">${esc(t)}</tspan>`).join('')}</text>`;break}}
   return s}
@@ -457,6 +494,7 @@ function primsCanvas(c,P,F){for(const p of P){switch(p[0]){
   case 'L':c.globalAlpha=p[7];c.strokeStyle=p[5];c.lineWidth=p[6];c.lineCap=p[8]?'round':'butt';c.beginPath();c.moveTo(p[1],p[2]);c.lineTo(p[3],p[4]);c.stroke();break;
   case 'H':{const [,x,y,col,k]=p;for(const [r,f,o] of [[17,col,.09],[10.5,col,.2],[6.5,col,.38]]){c.globalAlpha=o;c.fillStyle=f;c.beginPath();c.arc(x,y,r*k,0,6.2832);c.fill()}
     for(const [r,o] of [[4,.55],[2.5,1]]){c.globalAlpha=o;c.fillStyle='#fff';c.beginPath();c.arc(x,y,r*k,0,6.2832);c.fill()}break}
+  case 'P':{const a=p[1];c.globalAlpha=p[4];c.strokeStyle=p[2];c.lineWidth=p[3];c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.stroke();break}
   case 'K':c.save();c.translate(p[1],p[2]);c.globalAlpha=p[5];c.fillStyle=p[4];c.fill(new Path2D(spark(p[3])));c.restore();break;
   case 'T':{const [font,sw]=TF[p[4]];c.font=font;c.globalAlpha=p[6];c.textAlign='left';c.textBaseline='alphabetic';
     const ws=p[3].map(([t])=>c.measureText(t).width),tot=ws.reduce((a,b)=>a+b,0),bx=F?0:p[1],by=F?0:p[2];let x=p[5]==='middle'?bx-tot/2:p[5]==='end'?bx-tot:bx;
@@ -500,8 +538,8 @@ function sizeSky(){DPR=Math.min(2,devicePixelRatio||1);const w=sky.clientWidth,h
 // the sky on any canvas: gradient, stars shifted by the camera (cam px), meteors (their state lives in M)
 function paintSky(c,W,H,cam,now,M,flat,per){
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#040b26');g.addColorStop(.42,'#0d2462');g.addColorStop(.8,'#1c4196');g.addColorStop(1,'#2d5cba');c.fillStyle=g;c.fillRect(0,0,W,H);
-  const RH=Math.min(H,W*2.5),rg=c.createRadialGradient(W*.78,H+RH*.08,0,W*.78,H+RH*.08,RH*.8);rg.addColorStop(0,'rgba(160,200,255,.3)');rg.addColorStop(1,'rgba(160,200,255,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#01030b');g.addColorStop(.42,'#030a20');g.addColorStop(.8,'#07153c');g.addColorStop(1,'#0b1f58');c.fillStyle=g;c.fillRect(0,0,W,H);
+  const RH=Math.min(H,W*2.5),rg=c.createRadialGradient(W*.78,H+RH*.08,0,W*.78,H+RH*.08,RH*.8);rg.addColorStop(0,'rgba(160,200,255,.12)');rg.addColorStop(1,'rgba(160,200,255,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
   const tm=now/1000;c.fillStyle='#eaf2ff';
   const PY=flat?H:per||H,PX=flat?per||W:W;
   for(const L of layers)for(const p of L.st){const y0=flat?p.y*H:((p.y*PY+cam*L.f)%PY+PY)%PY,x0=flat?((p.x*PX-cam*L.f)%PX+PX)%PX:p.x*W,tw=motion?.7+.3*Math.sin(tm*p.sp+p.ph):1;
@@ -533,7 +571,7 @@ const FMT={phone:{w:360,h:640,vs:3,ps:4,name:'cellulare'},pc:{w:1280,h:720,vs:1.
 // soft vignette and haze at the bottom, as the #haze layer does on screen
 function paintHaze(c,W,H,hz){hz=hz||H;c.globalAlpha=1;c.globalCompositeOperation='source-over';
   c.save();c.translate(W*.5,H*.38);c.scale(1.2*W,.9*H);const rg=c.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(.58,'rgba(2,6,22,0)');rg.addColorStop(1,'rgba(2,6,22,.55)');c.fillStyle=rg;c.fillRect(-1,-1,2,2);c.restore();
-  const lg=c.createLinearGradient(0,H-hz,0,H);lg.addColorStop(.4,'rgba(20,48,120,0)');lg.addColorStop(.62,'rgba(20,48,120,.2)');lg.addColorStop(1,'rgba(42,84,176,.5)');c.fillStyle=lg;c.fillRect(0,0,W,H)}
+  const lg=c.createLinearGradient(0,H-hz,0,H);lg.addColorStop(.4,'rgba(20,48,120,0)');lg.addColorStop(.62,'rgba(20,48,120,.07)');lg.addColorStop(1,'rgba(24,52,120,.18)');c.fillStyle=lg;c.fillRect(0,0,W,H)}
 function makeExporter(f,sp,s,syPx,tsp,per){
   // the export lies down or stands up like the view on screen: the page keeps its shape, the picture inside is turned
   const F=!!(geo&&geo.flat),CW=f.w,CH=f.h,W=F?CH:CW,H=F?CW:CH,g=makeScene(W,H,sp,F?30:0,syPx),cv=document.createElement('canvas');g.flat=F;g.tsp=tsp;cv.width=Math.round(CW*s);cv.height=Math.round(CH*s);
@@ -585,10 +623,12 @@ async function saveFile(name,blob){
 const exd=$('exdlg');let exporting=false,exOut=null,exStop=null;
 const exFrom=$('exfrom'),exSp=$('exspd');
 const exInfo=()=>{const vid=$('extype').value==='video';$('exvid').hidden=!vid;if(!geo)return;
-  const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+(M.on?5.8:2.8);
+  const v=parseYM(exFrom.value),a=Math.max(geo.t0,v?ym(v):geo.t0),sec=(geo.t1-a)/+exSp.value+($('exmus').checked?5.8:2.8);
   $('exinfo').textContent=vid?`Le linee scorrono come sullo schermo; la velocità decide quanto è allungato il tempo. Dura circa ${sec<90?Math.round(sec)+' secondi':Math.round(sec/60)+' minuti'} e si registra in tempo reale: tieni questa pagina aperta e visibile.`:"Tutta la vita in un'unica pagina lunga, dall'anno di partenza a oggi, alla scala che vedi ora sullo schermo: per allungarla o accorciarla cambia prima la velocità."};
 const exReset=()=>{exOut=null;$('exsave').hidden=true;$('exgo').hidden=false;$('exgo').disabled=false;$('exstop').hidden=true;$('exmsg').textContent='';$('expw').textContent=''};
 ['extype','exfmt','exspd'].forEach(id=>$(id).onchange=()=>{exReset();exInfo()});
+try{$('exmus').checked=localStorage.getItem('lineedivita.exmus')!=='0'}catch(e){}
+$('exmus').onchange=()=>{try{localStorage.setItem('lineedivita.exmus',$('exmus').checked?'1':'0')}catch(e){}exReset();exInfo()};
 exFrom.oninput=()=>{exFrom.setCustomValidity(parseYM(exFrom.value)===null?'Scrivi un anno, per esempio 1995':'');exInfo()};
 $('exbtn').onclick=()=>{stop();exReset();exFrom.value=showYM(start);
   const r=rate(),opts=[...exSp.options].map(o=>+o.value);exSp.value=String(opts.reduce((a,b)=>Math.abs(Math.log(b/r))<Math.abs(Math.log(a/r))?b:a));
@@ -598,8 +638,8 @@ $('exclose').onclick=exClose;exd.addEventListener('close',()=>{if(exStop)exStop(
 $('exstop').onclick=()=>exStop&&exStop(false);
 $('exsave').onclick=async()=>{if(!exOut)return;$('exmsg').textContent='Salvataggio…';$('exmsg').textContent=await saveFile(exOut.name,exOut.blob)};
 const showPrev=cv=>{cv.className='prev';$('expw').textContent='';$('expw').appendChild(cv)};
-$('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('extype').value==='video';
-  exReset();$('exgo').disabled=true;$('exmsg').textContent='Preparo…';exporting=true;await fontsReady();
+$('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('extype').value==='video',mus=vid&&$('exmus').checked,piano=mus?M.arm():null; // the music of a video is its own choice: it does not need the ♪ button, nor to be heard
+  exReset();$('exgo').disabled=true;$('exmsg').textContent='Preparo…';exporting=true;await fontsReady();if(piano)await piano.catch(()=>{});
   try{if(!vid){
     // one long page with the whole life, at the scale you see on screen: as wide (or tall, lying down) as the chosen format,
     // as long as the years need. Kept within what a PDF page and a canvas can hold (19000 px; 16 million pixels).
@@ -612,9 +652,9 @@ $('exgo').onclick=async()=>{if(!geo)return;const f=FMT[$('exfmt').value],vid=$('
     exOut={name:`linee-di-vita-${f.name}.pdf`,blob:await pdfFromCanvas(E.cv,Math.round(pg.w*.75),Math.round(pg.h*.75))};
     $('exmsg').textContent='PDF pronto.';$('exsave').hidden=false;$('exgo').hidden=true;exporting=false;return}
     const types=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
-    // with the music on, the video carries it too (when this browser can record sound)
+    // with «Con la musica» ticked the video carries it (when this browser can record sound)
     const atypes=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus'];
-    const amime=M.on&&window.MediaRecorder&&atypes.find(t=>MediaRecorder.isTypeSupported(t));
+    const amime=mus&&window.MediaRecorder&&atypes.find(t=>MediaRecorder.isTypeSupported(t));
     const mime=amime||(window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t)));
     if(!mime||!HTMLCanvasElement.prototype.captureStream){$('exmsg').textContent='Questo browser non sa registrare video: prova con Chrome, Edge o Firefox su computer.';$('exgo').disabled=false;exporting=false;return}
     const spd=+exSp.value,E=makeExporter(f,14*spd,f.vs),v=parseYM(exFrom.value),a0=Math.max(E.g.t0,v?ym(v):E.g.t0);
@@ -687,7 +727,7 @@ const M=(()=>{
   const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
   const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
-  let ac=null,master,bus,send,padBus,out,an,on=false,timer=0,voices=0,R=rng(1),taps=[],smp=[];
+  let ac=null,master,bus,send,padBus,out,an,mon,smpP=null,idle=false,on=false,timer=0,voices=0,R=rng(1),taps=[],smp=[];
   let who=[],ev=[],fol=null,prevT=null,wMax=3,sig=[],TR=-2,BASE=72,VAR=[0,0,0],MEL={};
   let sec='A',bi=7,stepI=0,nextT=0,bpm=72,I=.4,hold=0,mel=false,first=true,coda=false,ended=false,cscale=1,S={warm:.4,loss:0,nov:0,light:.6,here:[],duet:false,kid:false};
   const log=[];
@@ -753,10 +793,11 @@ const M=(()=>{
     const n=ac.sampleRate*3.2|0,ir=ac.createBuffer(2,n,ac.sampleRate),r=rng(7);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<n;i++){const x=i/n;y+=((r()*2-1)-y)*(.55-.45*x);d[i]=y*(1-x)**2.6*(i<400?i/400:1)}}
     cv.buffer=ir;bus.connect(master);send.connect(cv).connect(wet).connect(master);padBus.connect(bus);padBus.connect(send);
-    master.connect(cp).connect(ac.destination);out=cp;an=ac.createAnalyser();an.fftSize=2048;cp.connect(an);
+    master.connect(cp);mon=ac.createGain();mon.gain.value=0;cp.connect(mon).connect(ac.destination);out=cp; // recordings listen before 'mon', the loudspeakers after it
+    an=ac.createAnalyser();an.fftSize=2048;cp.connect(an);
     // decode the piano that travels inside this page
     try{const src=JSON.parse($('pno').textContent);
-      Promise.all(Object.entries(src).map(async([m,b64])=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      smpP=Promise.all(Object.entries(src).map(async([m,b64])=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
         const buf=await ac.decodeAudioData(u.buffer),d=buf.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.004)i++; // skip the silence before the hammer
         return {m:+m,buf,off:Math.max(0,i/buf.sampleRate-.004)}})).then(a=>{smp=a.sort((x,y)=>x.m-y.m)}).catch(e=>console.warn('piano',e))}catch(e){console.warn('piano',e)}}
   // a sixth below, inside the harmony of the bar: the partner's voice
@@ -783,7 +824,7 @@ const M=(()=>{
       if(w!==sec){sec=w;bi=0}
       mel=go&&t>=born()&&(first||bi===4||R()>.18);first=false} // now and then the right hand rests for a phrase
     const [r,min]=CH[SEC[sec].ch[bi]],len=240/bpm;
-    padBus.gain.setTargetAtTime(hold>0?.2:1,when,.4);master.gain.setTargetAtTime(go?1:.65,when,.8);
+    padBus.gain.setTargetAtTime(hold>0?.2:1,when,.4);master.gain.setTargetAtTime(1,when,.8);
     if(I>.35)[r+12,r+19,r+27+(min?0:1)].forEach(m=>pad(m,.03*I,len*1.1,when))}
   // rubato: a phrase leans forward in the middle and slows into its last notes; a breath before the theme starts again
   const stepDur=()=>{const p=(bi%4)*8+stepI%8;return 30/bpm*(1-.035*Math.sin(Math.PI*p/31)+(p>28?.07*(p-28):0)+(p===31&&bi===7?.12:0))*(coda?cscale*(bi===7?1+.06*(stepI%8):1):1)};
@@ -798,7 +839,7 @@ const M=(()=>{
     prevT=t;
     const go=moving(),X=SEC[sec],name=X.ch[bi],[r,min]=CH[name],e=30/bpm,barEnd=(8-s)*e+.35;
     // the long line: each 8 bars swell towards bars 5-6 and fade; a fuller life plays with more weight
-    const d=(.66+.34*Math.sin(Math.PI*Math.min(1,(bi+s/8)/8*1.15)))*(.62+.38*I)*(go?1:.62);
+    const d=(.66+.34*Math.sin(Math.PI*Math.min(1,(bi+s/8)/8*1.15)))*(.62+.38*I);
     const L=I<.3?0:I<.55?1:I<.8?2:3,lvl=hold>0?0:!go||S.loss>.5?Math.min(1,L):L;
     const t3=r+15+(min?0:1),arp=[r,r+7,r+12,t3,r+19,t3,r+12,r+7];
     if(s===0||(lvl===0?s===4:lvl===1?s%2===0:true)){const v=(s===0?.46:.28-.03*(s%2))*d*(.9+.2*R());
@@ -808,23 +849,30 @@ const M=(()=>{
       piano(m,v,len+.35,w,.1);
       if(S.duet&&du>=2)piano(sixth(m,name==='E'?[0,2,4,5,8,9,11]:[0,2,4,5,7,9,11]),v*.55,len+.3,w+.012,-.22);
       if(S.kid&&du>=4)piano(m+12,v*.3,len+.6,w+.025,.35)}}
-  function tick(){if(!ac||!on)return;
+  // when the life stands still the piano is silent: what was played rings out, nothing new starts. It picks up at the next bar.
+  const arriving=()=>lifeT()>=NOW-1e-4&&(coda||(prevT!=null&&prevT<NOW-1e-4));
+  function tick(){if(!ac||!(on||fol))return;
+    if(!ended&&!moving()&&!arriving()){idle=true;prevT=null;coda=false;return}
+    if(idle){idle=false;stepI=Math.ceil(stepI/8)*8;nextT=0}
     if(ended){if(lifeT()>=NOW-.05)return;ended=false;sec='A';bi=7;stepI=0;nextT=0;first=true;prevT=null} // after the last chord, silence, until time moves back
     const now=ac.currentTime;if(nextT<now)nextT=now+.08;while(!ended&&nextT<now+.25){step(nextT);nextT+=stepDur();stepI++}}
   function set(v){on=!!v;try{localStorage.setItem(SKEY,on?'1':'0')}catch(e){}
-    clearInterval(timer);
-    if(on){if(!ac)init();ac.resume();R=rng(hash(st.people.map(p=>p.id).join('|')));prevT=null;ended=coda=false;timer=setInterval(tick,50);tick()}
-    else if(ac){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.2);setTimeout(()=>{if(!on)ac.suspend()},1500)}}
+    if(on){run();R=rng(hash(st.people.map(p=>p.id).join('|')));prevT=null;ended=coda=false;mon.gain.setTargetAtTime(1,ac.currentTime,.1);tick()}
+    else if(ac){mon.gain.setTargetAtTime(0,ac.currentTime,.2);rest()}}
+  const run=()=>{if(!ac)init();ac.resume();clearInterval(timer);timer=setInterval(tick,50)};
+  const rest=()=>{if(on||fol)return;clearInterval(timer);setTimeout(()=>{if(!on&&!fol&&ac)ac.suspend()},1500)};
   let wanted=false;try{wanted=localStorage.getItem(SKEY)==='1'}catch(e){}
   return {build,set,wanted,get on(){return on},
-    follow(f){fol=f;prevT=null},
+    follow(f){fol=f;prevT=null;ended=coda=false;if(!f)rest()},
+    arm(){run();return smpP||Promise.resolve()}, // for a recording: the engine runs even with the loudspeakers off
+
     tap(){const d=ac.createMediaStreamDestination();out.connect(d);taps.push(d);return d.stream.getAudioTracks()[0]},
     untap(){taps.forEach(d=>{try{out.disconnect(d)}catch(e){}});taps=[]},
-    dbg:{log,ev:()=>ev,SEC,now:()=>NOW,state:()=>({coda,ended,cscale,VAR,TR,BASE,sec,bi,bpm,voices,I,mel,hold,samples:smp.length,offs:smp.map(s=>+s.off.toFixed(3)),light:S.light,warm:S.warm,loss:S.loss,nov:S.nov,duet:S.duet,kid:S.kid}),
+    dbg:{log,ev:()=>ev,SEC,now:()=>NOW,state:()=>({mon:mon?mon.gain.value:null,idle,coda,ended,cscale,VAR,TR,BASE,sec,bi,bpm,voices,I,mel,hold,samples:smp.length,offs:smp.map(s=>+s.off.toFixed(3)),light:S.light,warm:S.warm,loss:S.loss,nov:S.nov,duet:S.duet,kid:S.kid}),
       peak(){if(!an)return 0;const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(const v of b)p=Math.max(p,Math.abs(v));return p}}}})();
 const sndB=$('snd'),sndUI=()=>{sndB.setAttribute('aria-pressed',M.on);sndB.setAttribute('aria-label',M.on?'Spegni la musica':'Accendi la musica')};
 sndB.onclick=()=>{M.set(!M.on);sndUI()};
-if(location.hash==='#dbg')window.M=M; // checks from the console
+if(location.hash==='#dbg'){window.M=M;window.dbgT=t=>{if(t!=null){cur=t;dirty=true;draw()}return cur};window.dbgGeo=()=>geo} // checks from the console
 // the browser only lets sound start from a gesture: if music was on last time, the first touch brings it back
 if(M.wanted){const arm=e=>{if(e.target===sndB||e.key==='m'||e.key==='M')return;removeEventListener('pointerdown',arm,true);removeEventListener('keydown',arm,true);if(!M.on){M.set(true);sndUI()}};
   addEventListener('pointerdown',arm,true);addEventListener('keydown',arm,true)}
